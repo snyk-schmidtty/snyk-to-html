@@ -8,6 +8,10 @@ import { SnykToHtml } from './lib/snyk-to-html';
 
 const program = new Command();
 
+function collectInput(value: string, previous: string[]): string[] {
+  return previous.concat([value]);
+}
+
 program
   .option(
     '-t, --template <path>',
@@ -15,7 +19,10 @@ program
   )
   .option(
     '-i, --input <path>',
-    'Input path from where to read the json. Defaults to stdin',
+    'Input path from where to read the json. Defaults to stdin. Repeat to ' +
+      'combine a Snyk Code report and a Snyk Rift report into one report',
+    collectInput,
+    [],
   )
   .option(
     '-o, --output <path>',
@@ -61,11 +68,11 @@ if (options.template) {
     template = path.join(__dirname, '../template/test-report.hbs');
   }
 }
-if (options.input) {
-  source = options.input;
-  if (typeof source === 'boolean') {
-    source = undefined;
-  }
+const inputs: string[] = Array.isArray(options.input)
+  ? options.input.filter((value) => typeof value === 'string')
+  : [];
+if (inputs.length === 1) {
+  source = inputs[0];
 }
 if (options.output) {
   output = options.output;
@@ -85,14 +92,24 @@ if (options.debug) {
   debugModule.enable(nameSpace);
 }
 
-SnykToHtml.run(
-  source,
-  !!options.actionableRemediation,
-  template,
-  !!options.summary,
-  onReportOutput,
-  sourceRoot,
-);
+if (inputs.length > 1) {
+  SnykToHtml.runCombined(
+    inputs,
+    template,
+    !!options.summary,
+    onReportOutput,
+    sourceRoot,
+  );
+} else {
+  SnykToHtml.run(
+    source,
+    !!options.actionableRemediation,
+    template,
+    !!options.summary,
+    onReportOutput,
+    sourceRoot,
+  );
+}
 
 function onReportOutput(report: string): void {
   if (output) {

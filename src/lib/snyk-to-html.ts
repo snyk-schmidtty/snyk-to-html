@@ -103,6 +103,40 @@ class SnykToHtml {
       .catch(handleInvalidJson);
   }
 
+  /**
+   * Renders one HTML file from a Snyk Code report and a Snyk Rift report.
+   * Either may be omitted, in which case that section is left out.
+   */
+  public static runCombined(
+    dataSources: string[],
+    hbsTemplate: string,
+    summary: boolean,
+    reportCallback: (value: string) => void,
+    sourceRoot?: string,
+  ): void {
+    SnykToHtml.runCombinedAsync(dataSources, hbsTemplate, summary, sourceRoot)
+      .then(reportCallback)
+      .catch(handleInvalidJson);
+  }
+
+  public static async runCombinedAsync(
+    dataSources: string[],
+    template: string,
+    summary: boolean,
+    sourceRoot?: string,
+  ): Promise<string> {
+    const parsed = await Promise.all(
+      dataSources.map((source) => readFile(source).then(promisedParseJSON)),
+    );
+    const inputs = classifyCombinedInputs(parsed, dataSources);
+
+    template = isDefaultTemplate(template)
+      ? path.join(__dirname, '../../template/combined/test-report.hbs')
+      : template;
+
+    return processCombinedData(inputs, template, summary, sourceRoot);
+  }
+
   public static async runAsync(
     source: string,
     remediation: boolean,
@@ -259,14 +293,20 @@ async function compileTemplate(
   return Handlebars.compile(fileContent);
 }
 
+async function registerPartialFromDir(
+  dir: string,
+  name: string,
+): Promise<void> {
+  const file = path.join(dir, `test-report.${name}.hbs`);
+  const template = await compileTemplate(file);
+  Handlebars.registerPartial(name, template);
+}
+
 async function registerPeerPartial(
   templatePath: string,
   name: string,
 ): Promise<void> {
-  const dir = path.dirname(templatePath);
-  const file = path.join(dir, `test-report.${name}.hbs`);
-  const template = await compileTemplate(file);
-  Handlebars.registerPartial(name, template);
+  return registerPartialFromDir(path.dirname(templatePath), name);
 }
 
 async function generateTemplate(
@@ -531,6 +571,19 @@ async function processCodeData(
   if (data.error) {
     return generateCodeTemplate(data, template);
   }
+  const processedData = await buildCodeReportData(data, summary, sourceRoot);
+  return generateCodeTemplate(processedData, template);
+}
+
+/**
+ * Builds the Snyk Code view model. Shared by the standalone Snyk Code report
+ * and the combined report, so the two cannot drift.
+ */
+async function buildCodeReportData(
+  data: any,
+  summary: boolean,
+  sourceRoot?: string,
+): Promise<any> {
   const dataArray = Array.isArray(data) ? data : [data];
 
   const {
@@ -584,8 +637,9 @@ async function processCodeData(
       totalIssues,
       totalIgnoredIssues,
     ),
+    sourceRoot: resolvedSourceRoot,
   };
-  return generateCodeTemplate(processedData, template);
+  return processedData;
 }
 
 async function generateRiftTemplate(
@@ -600,6 +654,116 @@ async function generateRiftTemplate(
   const htmlTemplate = await compileTemplate(template);
 
   return htmlTemplate(data);
+}
+
+export interface CombinedInputs {
+  code?: any;
+  rift?: any;
+}
+
+function describeInput(data: any): 'code' | 'rift' | 'unknown' {
+  if (isRiftData(data)) {
+    return 'rift';
+  }
+  if (data?.runs && data?.runs[0]?.tool?.driver?.name === 'SnykCode') {
+    return 'code';
+  }
+  return 'unknown';
+}
+
+/**
+ * Sorts the inputs of a combined run into their products. Anything that is not
+ * a Snyk Code or Rift report is rejected by name rather than rendered into the
+ * wrong section.
+ */
+export function classifyCombinedInputs(
+  parsed: any[],
+  sources: string[],
+): CombinedInputs {
+  const inputs: CombinedInputs = {};
+
+  parsed.forEach((data, index) => {
+    const source = sources[index] ?? `input ${index + 1}`;
+    const kind = describeInput(data);
+
+    if (kind === 'unknown') {
+      throw new Error(
+        chalk.red.bold(
+          `${source} is neither a Snyk Code (SARIF) report nor a Snyk Rift ` +
+            'report, so it cannot go in a combined report. Combining is ' +
+            'supported for `snyk code test --sarif` and `snyk rift test ' +
+            '--experimental --json` output.\n\n',
+        ),
+      );
+    }
+    if (inputs[kind]) {
+      throw new Error(
+        chalk.red.bold(
+          `Two ${kind === 'code' ? 'Snyk Code' : 'Snyk Rift'} reports were ` +
+            `given (${source} is the second). A combined report holds at most ` +
+            'one report per product.\n\n',
+        ),
+      );
+    }
+    inputs[kind] = data;
+  });
+
+  return inputs;
+}
+
+async function generateCombinedTemplate(
+  data: any,
+  template: string,
+): Promise<string> {
+  const combinedDir = path.dirname(template);
+  const codeDir = path.join(__dirname, '../../template/code');
+  const riftDir = path.join(__dirname, '../../template/rift');
+
+  await registerPartialFromDir(combinedDir, 'inline-css');
+  await registerPartialFromDir(combinedDir, 'inline-js');
+  await registerPartialFromDir(combinedDir, 'header');
+  // The per-product cards are reused as-is so the combined report cannot drift
+  // from the standalone ones.
+  await registerPartialFromDir(codeDir, 'metatable-css');
+  await registerPartialFromDir(codeDir, 'metatable');
+  await registerPartialFromDir(codeDir, 'code-snip');
+  await registerPartialFromDir(riftDir, 'finding-card');
+
+  const htmlTemplate = await compileTemplate(template);
+  return htmlTemplate(data);
+}
+
+async function processCombinedData(
+  inputs: CombinedInputs,
+  template: string,
+  summary: boolean,
+  sourceRoot?: string,
+): Promise<string> {
+  const code = inputs.code
+    ? await buildCodeReportData(inputs.code, summary, sourceRoot)
+    : undefined;
+  const rift = inputs.rift ? processRiftFindings(inputs.rift) : undefined;
+
+  const descriptionParts: string[] = [];
+  if (code) {
+    descriptionParts.push(`${code.totalIssues} Snyk Code issues`);
+  }
+  if (rift) {
+    descriptionParts.push(`${rift.totalIssues} Snyk Rift findings`);
+  }
+
+  const processedData = {
+    code,
+    rift,
+    bothProducts: !!code && !!rift,
+    showSummaryOnly: summary,
+    // The Snyk Code pipeline is the only one that resolves source files, so it
+    // is the only one that can report the root it used.
+    sourceRoot: code?.sourceRoot,
+    reportDescription: descriptionParts.join(' and ') + '.',
+  };
+
+  return generateCombinedTemplate(processedData, template);
 }
 
 async function processRiftData(

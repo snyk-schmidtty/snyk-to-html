@@ -27,7 +27,7 @@ node ./dist/index.js
 | Short | Long                       | Description                                                                                                      |
 | ----- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `-t`  | `--template`               | Template location for generating the html. Defaults to template/test-report.hbs                                  |
-| `-i`  | `--input`                  | Input path from where to read the json. Defaults to stdin                                                        |
+| `-i`  | `--input`                  | Input path from where to read the json. Defaults to stdin. Repeat to combine a Snyk Code report and a Snyk Rift report into one report |
 | `-o`  | `--output`                 | Output of the resulting HTML. Example: `-o snyk.html`. Defaults to stdout                                        |
 | `-s`  | `--summary`                | Generates an HTML with only the summary, instead of the details report. Defaults to details vulnerability report |
 | `-d`  | `--debug`                  | Runs the CLI in debug mode                                                                                       |
@@ -178,6 +178,31 @@ The report repeats these caveats, along with which findings came back without a 
 
 `snyk rift test` is early access and requires `--experimental`; its output format may change
 before general availability.
+
+### Combined Snyk Code and Rift reports
+
+Passing `-i` twice puts a Snyk Code report and a Snyk Rift report in one HTML file:
+
+```shell
+snyk code test --sarif > code.json
+snyk rift test --experimental --json > rift.json
+snyk-to-html -i code.json -i rift.json -o combined.html
+```
+
+Order does not matter; each input is detected by shape. The report opens with a tally per
+product, linking down to a Snyk Code section and a Snyk Rift section, each rendered with that
+product's own cards. Either input may be given alone, and the report then says that only one
+product is represented rather than showing an empty section that reads as a clean result.
+
+**The two tallies are deliberately not summed, and severities are not pooled or ranked
+against each other.** The products can report the same weakness, and neither emits an
+identifier the other shares, so a duplicate cannot be told from two distinct issues. Snyk
+Code severity comes from the rule that fired; Rift severity is relative to its own run. The
+report states both limits in its caveats section.
+
+Combining is supported for Snyk Code (SARIF) and Rift input only. Any other report — Open
+Source, IaC, container — is rejected by filename rather than rendered into the wrong section.
+Only one report per product is accepted.
 
 ## View the HTML report
 
