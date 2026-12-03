@@ -32,6 +32,7 @@ node ./dist/index.js
 | `-s`  | `--summary`                | Generates an HTML with only the summary, instead of the details report. Defaults to details vulnerability report |
 | `-d`  | `--debug`                  | Runs the CLI in debug mode                                                                                       |
 | `-a`  | `--actionable-remediation` | Display actionable remediation info if available                                                                 |
+|       | `--source-root`            | Directory the scanned paths are relative to, used to read code snippets for Snyk Code reports. Defaults to the current directory |
 
 When in doubt, use `snyk-to-html --help` or `snyk-to-html -h`.
 
@@ -127,6 +128,34 @@ Snyk JSON to HTML Mapper mapper works with the different Snyk Products.  Change 
    * gradle
    * sbt
    * pip
+
+### Snyk Code reports and code snippets
+
+A Snyk Code (SARIF) report carries line and column numbers but not the source itself, so
+`snyk-to-html` reads each referenced file from disk to render the Data Flow snippets. SARIF
+paths are relative to the **scanned project** (`uriBaseId: "%SRCROOT%"`), so run
+`snyk-to-html` from that directory:
+
+```shell
+cd my-project
+snyk code test --sarif > code.json
+snyk-to-html -i code.json -o code.html
+```
+
+If you need to generate the report from somewhere else, point it at the scan root:
+
+```shell
+snyk-to-html -i code.json -o code.html --source-root /path/to/my-project
+```
+
+When a file cannot be read, the Data Flow steps for it render blank. `snyk-to-html` reports
+this on stderr and in a banner at the top of the report rather than leaving an empty section
+that looks like a clean result. Two cases are distinguished:
+
+* **Unreadable** — the path does not resolve under the source root. Usually the wrong
+  working directory; fix it with `--source-root`.
+* **Line out of range** — the file was read, but it no longer contains the scanned lines, so
+  the working copy has changed since the scan. Re-scan, or check out the revision scanned.
 
 ### Snyk Rift reports
 

@@ -27,6 +27,11 @@ program
   )
   .option('-d, --debug', 'Runs the CLI in debug mode')
   .option(
+    '--source-root <path>',
+    'Directory the scanned paths are relative to, used to read code snippets ' +
+      'for Snyk Code reports. Defaults to the current directory',
+  )
+  .option(
     '-a, --actionable-remediation',
     'Display actionable remediation info if available',
   );
@@ -38,6 +43,7 @@ const options = program.opts();
 let template;
 let source;
 let output;
+let sourceRoot;
 
 if (options.template) {
   template = options.template;
@@ -68,6 +74,10 @@ if (options.output) {
   }
 }
 
+if (options.sourceRoot && typeof options.sourceRoot === 'string') {
+  sourceRoot = options.sourceRoot;
+}
+
 if (options.debug) {
   const nameSpace = 'snyk-to-html';
   process.env.DEBUG = nameSpace;
@@ -81,6 +91,7 @@ SnykToHtml.run(
   template,
   !!options.summary,
   onReportOutput,
+  sourceRoot,
 );
 
 function onReportOutput(report: string): void {
