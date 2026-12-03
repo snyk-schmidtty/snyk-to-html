@@ -3,7 +3,10 @@ import * as path from 'node:path';
 import * as events from 'node:events';
 import * as fs from 'node:fs';
 import * as readline from 'node:readline';
+import * as debugModule from 'debug';
 import { Suppression } from './types';
+
+const debug = debugModule('snyk-to-html');
 
 const codeSeverityMap = {
   error: 'high',
@@ -19,6 +22,33 @@ type codeSource = {
   codemarker: string;
   codepostmarker: string;
 };
+
+/** Why a code snippet could not be rendered for a SARIF location. */
+export type SnippetProblemReason = 'unreadable' | 'lineOutOfRange';
+
+export interface SnippetProblem {
+  /** The SARIF artifactLocation.uri, as written in the report. */
+  uri: string;
+  reason: SnippetProblemReason;
+}
+
+interface SnippetContext {
+  sourceRoot: string;
+  problems: Map<string, SnippetProblemReason>;
+}
+
+function recordProblem(
+  ctx: SnippetContext,
+  uri: string,
+  reason: SnippetProblemReason,
+): void {
+  // An unreadable file is the more fundamental failure, so it wins over a
+  // line-range mismatch if both are somehow seen for the same path.
+  if (ctx.problems.get(uri) === 'unreadable') {
+    return;
+  }
+  ctx.problems.set(uri, reason);
+}
 
 async function processCodeLine(filePath, region) {
   try {
@@ -83,25 +113,51 @@ async function processCodeLine(filePath, region) {
     sourceFs.close();
     return codeString;
   } catch (error) {
-    console.error(error);
+    debug('failed reading code snippet from %s: %s', filePath, error);
+    return [];
   }
 }
 
-async function readCodeSnippet(codeInfomation) {
+async function readCodeSnippet(codeInfomation, ctx: SnippetContext) {
   const decodedpath = decodeURI(
     codeInfomation.physicalLocation.artifactLocation.uri,
   );
-  const filePath = path.resolve(decodedpath);
+  // SARIF paths are relative to the scan root (uriBaseId `%SRCROOT%`), which is
+  // not necessarily the directory snyk-to-html runs in.
+  const filePath = path.resolve(ctx.sourceRoot, decodedpath);
   const codeRegion = codeInfomation.physicalLocation.region;
+
+  try {
+    await fs.promises.access(filePath, fs.constants.R_OK);
+  } catch {
+    recordProblem(ctx, decodedpath, 'unreadable');
+    return [];
+  }
+
   const result = await processCodeLine(filePath, codeRegion);
+  if (!result || result.length === 0) {
+    // The file is readable but the scanned line is not in it, so the working
+    // copy has drifted from the revision that was scanned.
+    recordProblem(ctx, decodedpath, 'lineOutOfRange');
+    return [];
+  }
   return result;
 }
 
-function getCurrentDirectory() {
-  return process.cwd();
+export interface ProcessedSourceCode {
+  projects: any[];
+  snippetProblems: SnippetProblem[];
+  sourceRoot: string;
 }
 
-export async function processSourceCode(dataArray) {
+export async function processSourceCode(
+  dataArray,
+  sourceRoot: string = process.cwd(),
+): Promise<ProcessedSourceCode> {
+  const ctx: SnippetContext = {
+    sourceRoot: path.resolve(sourceRoot),
+    problems: new Map(),
+  };
   let test = [];
   let oldLocation = '';
   let newLocation = '';
@@ -125,12 +181,13 @@ export async function processSourceCode(dataArray) {
     //add the code snippet here...
     issue.locations[0].physicalLocation.codeString = await readCodeSnippet(
       issue.locations[0],
+      ctx,
     );
     //code stack
     for (const codeFlowLocations of issue.codeFlows[0].threadFlows[0]
       .locations) {
       codeFlowLocations.location.physicalLocation.codeString =
-        await readCodeSnippet(codeFlowLocations.location);
+        await readCodeSnippet(codeFlowLocations.location, ctx);
       newLocation =
         codeFlowLocations.location.physicalLocation.artifactLocation.uri;
       if (newLocation === oldLocation) {
@@ -144,11 +201,10 @@ export async function processSourceCode(dataArray) {
     test = rulesArray.find((e) => e.id === issue.ruleId);
     issue.ruleiddesc = test;
   }
-  const currentFolderPath = getCurrentDirectory();
   const OrderedIssuesArray = dataArray.map((project) => {
     return {
       details: project.runs[0].properties,
-      sourceFilePath: currentFolderPath,
+      sourceFilePath: ctx.sourceRoot,
       vulnsummarycounter: codeSeverityCounter,
       vulnerabilities: orderBy(
         project.runs[0].results,
@@ -157,7 +213,14 @@ export async function processSourceCode(dataArray) {
       ),
     };
   });
-  return OrderedIssuesArray;
+
+  return {
+    projects: OrderedIssuesArray,
+    snippetProblems: [...ctx.problems.entries()]
+      .map(([uri, reason]) => ({ uri, reason }))
+      .sort((a, b) => a.uri.localeCompare(b.uri)),
+    sourceRoot: ctx.sourceRoot,
+  };
 }
 
 export function countIgnoredIssues(orderedIssuesArray: any[]) {

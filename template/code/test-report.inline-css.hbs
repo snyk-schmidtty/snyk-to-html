@@ -440,4 +440,60 @@
    .marker { border:1px solid #555; margin:-1px 0; background: transparent }
 }
 
+
+  /* Warning shown when source files for code snippets could not be read */
+  .snippet-warning {
+    display: flex;
+    gap: 12px;
+    margin: 20px 0 0;
+    padding: 16px 20px;
+    border: 1px solid #D68000;
+    border-left-width: 4px;
+    border-radius: 4px;
+    background: #FFF8EC;
+    color: #3B3B4F;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .snippet-warning__icon {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #D68000;
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+    line-height: 20px;
+  }
+
+  .snippet-warning__body { flex: 1 1 auto; }
+
+  .snippet-warning__headline {
+    margin: 0 0 4px;
+    font-weight: 600;
+  }
+
+  .snippet-warning__guidance,
+  .snippet-warning__root {
+    margin: 0 0 4px;
+    color: #4B4B63;
+  }
+
+  .snippet-warning__root code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    word-break: break-all;
+  }
+
+  .snippet-warning__paths {
+    margin: 4px 0 0;
+    padding: 0 0 0 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #4B4B63;
+  }
+
+  .snippet-warning__more { font-family: inherit; font-style: italic; }
 </style>

@@ -21,6 +21,20 @@
     {{> header }}
 
     <div class="layout-container">
+      {{#if snippetWarning}}
+      <div class="snippet-warning" role="status">
+        <span class="snippet-warning__icon" aria-hidden="true">!</span>
+        <div class="snippet-warning__body">
+          <p class="snippet-warning__headline">{{snippetWarning.headline}}</p>
+          <p class="snippet-warning__guidance">{{snippetWarning.guidance}}</p>
+          <p class="snippet-warning__root">Resolved against: <code>{{snippetWarning.sourceRoot}}</code></p>
+          <ul class="snippet-warning__paths">
+            {{#each snippetWarning.paths}}<li>{{this}}</li>{{/each}}
+            {{#if snippetWarning.remainingCount}}<li class="snippet-warning__more">...and {{snippetWarning.remainingCount}} more</li>{{/if}}
+          </ul>
+        </div>
+      </div>
+      {{/if}}
       <div class="report-summary">
         <div class="header-wrap">
           {{#unless showSummaryOnly}}

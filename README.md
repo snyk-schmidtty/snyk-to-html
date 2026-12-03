@@ -27,11 +27,12 @@ node ./dist/index.js
 | Short | Long                       | Description                                                                                                      |
 | ----- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `-t`  | `--template`               | Template location for generating the html. Defaults to template/test-report.hbs                                  |
-| `-i`  | `--input`                  | Input path from where to read the json. Defaults to stdin                                                        |
+| `-i`  | `--input`                  | Input path from where to read the json. Defaults to stdin. Repeat to combine a Snyk Code report and a Snyk Rift report into one report |
 | `-o`  | `--output`                 | Output of the resulting HTML. Example: `-o snyk.html`. Defaults to stdout                                        |
 | `-s`  | `--summary`                | Generates an HTML with only the summary, instead of the details report. Defaults to details vulnerability report |
 | `-d`  | `--debug`                  | Runs the CLI in debug mode                                                                                       |
 | `-a`  | `--actionable-remediation` | Display actionable remediation info if available                                                                 |
+|       | `--source-root`            | Directory the scanned paths are relative to, used to read code snippets for Snyk Code reports. Defaults to the current directory |
 
 When in doubt, use `snyk-to-html --help` or `snyk-to-html -h`.
 
@@ -128,6 +129,34 @@ Snyk JSON to HTML Mapper mapper works with the different Snyk Products.  Change 
    * sbt
    * pip
 
+### Snyk Code reports and code snippets
+
+A Snyk Code (SARIF) report carries line and column numbers but not the source itself, so
+`snyk-to-html` reads each referenced file from disk to render the Data Flow snippets. SARIF
+paths are relative to the **scanned project** (`uriBaseId: "%SRCROOT%"`), so run
+`snyk-to-html` from that directory:
+
+```shell
+cd my-project
+snyk code test --sarif > code.json
+snyk-to-html -i code.json -o code.html
+```
+
+If you need to generate the report from somewhere else, point it at the scan root:
+
+```shell
+snyk-to-html -i code.json -o code.html --source-root /path/to/my-project
+```
+
+When a file cannot be read, the Data Flow steps for it render blank. `snyk-to-html` reports
+this on stderr and in a banner at the top of the report rather than leaving an empty section
+that looks like a clean result. Two cases are distinguished:
+
+* **Unreadable** — the path does not resolve under the source root. Usually the wrong
+  working directory; fix it with `--source-root`.
+* **Line out of range** — the file was read, but it no longer contains the scanned lines, so
+  the working copy has changed since the scan. Re-scan, or check out the revision scanned.
+
 ### Snyk Rift reports
 
 `snyk rift test --experimental --json` emits a flat `findings` array rather than the
@@ -149,6 +178,31 @@ The report repeats these caveats, along with which findings came back without a 
 
 `snyk rift test` is early access and requires `--experimental`; its output format may change
 before general availability.
+
+### Combined Snyk Code and Rift reports
+
+Passing `-i` twice puts a Snyk Code report and a Snyk Rift report in one HTML file:
+
+```shell
+snyk code test --sarif > code.json
+snyk rift test --experimental --json > rift.json
+snyk-to-html -i code.json -i rift.json -o combined.html
+```
+
+Order does not matter; each input is detected by shape. The report opens with a tally per
+product, linking down to a Snyk Code section and a Snyk Rift section, each rendered with that
+product's own cards. Either input may be given alone, and the report then says that only one
+product is represented rather than showing an empty section that reads as a clean result.
+
+**The two tallies are deliberately not summed, and severities are not pooled or ranked
+against each other.** The products can report the same weakness, and neither emits an
+identifier the other shares, so a duplicate cannot be told from two distinct issues. Snyk
+Code severity comes from the rule that fired; Rift severity is relative to its own run. The
+report states both limits in its caveats section.
+
+Combining is supported for Snyk Code (SARIF) and Rift input only. Any other report — Open
+Source, IaC, container — is rejected by filename rather than rendered into the wrong section.
+Only one report per product is accepted.
 
 ## View the HTML report
 
