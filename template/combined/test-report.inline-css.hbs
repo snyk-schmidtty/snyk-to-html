@@ -889,4 +889,31 @@
     color: #6b6a85;
     font-size: 14px;
   }
+
+  /* ---------------------------------------------------------------
+     Rift card geometry, restated for the combined report.
+
+     The Rift stylesheet sets `.card { padding: 1.5em }`, which the merge
+     above drops because the Snyk Code stylesheet also defines `.card` --
+     with `padding: 0`, since Snyk Code cards get their spacing from the
+     `.card__header` and `.card__section` elements inside them. A Rift
+     finding card has no header, so it ended up with no padding at all and
+     the absolutely positioned severity label landed on top of the title.
+
+     These rules are deliberately NOT derived from the Rift stylesheet, so
+     keep them if this file is regenerated. `.card.card--finding` carries
+     two classes so it outranks both `.card` rules whatever their order.
+     --------------------------------------------------------------- */
+  .card.card--finding {
+    /* Clears the label, which sits at `top: 1.1em` inside the card. */
+    padding-top: 4em;
+  }
+
+  /* The title is the one finding-card element outside a `.card__section`,
+     so it needs that section's horizontal padding to line up with the
+     locations and description below it. */
+  .card--finding > .card__title {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
 </style>
