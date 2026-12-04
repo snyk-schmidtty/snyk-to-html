@@ -121,4 +121,51 @@ test.describe('Visual Regression Tests (VRTs)', () => {
       await expect(page).toHaveScreenshot();
     });
   });
+
+  // A layout assertion rather than a screenshot: the combined report draws Rift
+  // cards with the Snyk Code stylesheet, where `.card` has no padding because
+  // Snyk Code cards are spaced by the elements inside them. A Rift card has no
+  // such wrapper around its title, so without its own padding the absolutely
+  // positioned severity label lands on top of the title. Pixel baselines are
+  // per-platform; measuring the boxes is not.
+  test('Rift cards in a combined report keep the severity label clear of the title', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1024 });
+
+    const tempFilePath = path.join(os.tmpdir(), `temp-${Date.now()}.html`);
+    const { stderr } = await exec(
+      `node ${main} -i ./test/fixtures/test-code-altoroj.json ` +
+        `-i ./test/fixtures/rift-test-report.json -o ${tempFilePath}`,
+      { maxBuffer: 1024 * 1024 },
+    );
+    expect(stderr).toBe('');
+
+    await page.goto(`file://${tempFilePath}`);
+
+    const cards = page.locator('.card--finding');
+    const total = await cards.count();
+    expect(total).toBeGreaterThan(0);
+
+    for (let i = 0; i < total; i++) {
+      const card = cards.nth(i);
+      const label = await card.locator('.label').boundingBox();
+      const title = await card.locator('.card__title').boundingBox();
+      expect(label).not.toBeNull();
+      expect(title).not.toBeNull();
+
+      // The label sits above the title, not across it.
+      expect(label!.y + label!.height).toBeLessThanOrEqual(title!.y);
+    }
+
+    // Snyk Code cards must keep their own spacing, which comes from the
+    // elements inside them rather than from the card.
+    const codePadding = await page
+      .locator('.card--vuln:not(.card--finding)')
+      .first()
+      .evaluate((el) => getComputedStyle(el).paddingTop);
+    expect(codePadding).toBe('0px');
+
+    fs.unlinkSync(tempFilePath);
+  });
 });
