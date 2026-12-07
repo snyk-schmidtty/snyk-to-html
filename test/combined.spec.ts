@@ -11,6 +11,10 @@ import {
 const FIXTURES = path.join(__dirname, 'fixtures');
 const CODE_FIXTURE = path.join(FIXTURES, 'test-code-altoroj.json');
 const RIFT_FIXTURE = path.join(FIXTURES, 'rift-test-report.json');
+const IGNORES_FIXTURE = path.join(
+  FIXTURES,
+  'test-code-consistent-ignores.json',
+);
 const IAC_FIXTURE = path.join(FIXTURES, 'iac-test-report.json');
 const COMBINED_TEMPLATE = path.join(
   __dirname,
@@ -265,5 +269,126 @@ describe('combined report filter bar', () => {
 
     expect(report).toContain('>Evo Code <');
     expect(report).toContain('data-product-filter="rift"');
+  });
+});
+
+describe('combined report scan header', () => {
+  it('renders what git and the inputs know about the scan', async () => {
+    const report = await SnykToHtml.runCombinedAsync(
+      [CODE_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+    );
+
+    // Assertions are on rendered markup, not on the inline script or
+    // stylesheet, which carry these class names whatever the data says.
+    expect(report).toContain('<dt class="scanmeta__key">repo</dt>');
+    expect(report).toContain('<dt class="scanmeta__key">branch</dt>');
+    expect(report).toContain('<dt class="scanmeta__key">commit</dt>');
+    expect(report).toContain('<dt class="scanmeta__key">scanned</dt>');
+    // The CLI version is the one piece of scan context an input actually
+    // carries: `tool.driver.version` in the SARIF.
+    expect(report).toContain('<dt class="scanmeta__key">cli</dt>');
+    expect(report).toMatch(
+      /<dt class="scanmeta__key">cli<\/dt>\s*<dd[^>]*>\d+\.\d+/,
+    );
+  });
+
+  it('omits the scan id when Rift did not emit one', async () => {
+    const report = await SnykToHtml.runCombinedAsync(
+      [CODE_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+    );
+
+    // The fixture has no `scan_id`; an absent row beats an empty one.
+    expect(report).not.toContain('<dt class="scanmeta__key">scan id</dt>');
+  });
+
+  it('lets flags stand in for a checkout git cannot read', async () => {
+    const report = await SnykToHtml.runCombinedAsync(
+      [CODE_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+      { repo: 'acme/api', branch: 'release-7', commit: 'abc1234' },
+    );
+
+    expect(report).toContain('>acme/api</dd>');
+    expect(report).toContain('>release-7</dd>');
+    expect(report).toContain('>abc1234</dd>');
+  });
+});
+
+describe('combined report theme', () => {
+  it('ships dark with a toggle the reader can flip', async () => {
+    const report = await SnykToHtml.runCombinedAsync(
+      [CODE_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+    );
+
+    // The attribute is on <html> rather than <body> so the head script can
+    // apply a stored preference before anything paints.
+    expect(report).toMatch(/<html[^>]*data-theme="dark"/);
+    expect(report).toContain('id="theme-toggle"');
+    expect(report).toContain("localStorage.getItem('snyk-report-theme')");
+  });
+});
+
+describe('combined report product tallies', () => {
+  function cardBreakdownSum(report: string, cardHref: string): number {
+    const card = report.split(`href="${cardHref}"`)[1].split('</a>')[0];
+    const counts = [
+      ...card.matchAll(
+        /class="severity-icon severity-icon--\w+"><\/span>(\d+) /g,
+      ),
+    ].map((match) => Number(match[1]));
+    expect(counts.length).toBeGreaterThan(0);
+    return counts.reduce((sum, count) => sum + count, 0);
+  }
+
+  function cardTotal(report: string, cardHref: string): number {
+    const card = report.split(`href="${cardHref}"`)[1].split('</a>')[0];
+    const total = card.match(/class="product-summary__total">(\d+)</);
+    return Number((total as RegExpMatchArray)[1]);
+  }
+
+  it('breaks each product total down into severities that add up to it', async () => {
+    // This fixture has an ignored Snyk Code issue. Without one, `counter` and
+    // `counter + ignored` agree and the regression goes unnoticed.
+    const report = await SnykToHtml.runCombinedAsync(
+      [IGNORES_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+    );
+
+    // `vulnsummarycounter.counter` excludes ignored Snyk Code issues even
+    // though they are rendered as cards, so a breakdown taken from it does
+    // not match the total beside it.
+    expect(cardBreakdownSum(report, '#snyk-code')).toBe(
+      cardTotal(report, '#snyk-code'),
+    );
+    expect(cardBreakdownSum(report, '#snyk-rift')).toBe(
+      cardTotal(report, '#snyk-rift'),
+    );
+  });
+
+  it('leaves a severity out of a product card when that product has none', async () => {
+    const report = await SnykToHtml.runCombinedAsync(
+      [CODE_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+    );
+
+    const codeCard = report.split('href="#snyk-code"')[1].split('</a>')[0];
+    expect(codeCard).not.toMatch(
+      /class="severity-icon severity-icon--\w+"><\/span>0 /,
+    );
   });
 });

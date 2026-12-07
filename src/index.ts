@@ -34,6 +34,21 @@ program
   )
   .option('-d, --debug', 'Runs the CLI in debug mode')
   .option(
+    '--repo <name>',
+    'Repository name for the combined report header. Defaults to the git ' +
+      'repository found at the source root',
+  )
+  .option(
+    '--branch <name>',
+    'Branch name for the combined report header. Defaults to the git branch ' +
+      'at the source root',
+  )
+  .option(
+    '--commit <sha>',
+    'Commit for the combined report header. Defaults to the short SHA at the ' +
+      'source root',
+  )
+  .option(
     '--source-root <path>',
     'Directory the scanned paths are relative to, used to read code snippets ' +
       'for Snyk Code reports. Defaults to the current directory',
@@ -99,6 +114,11 @@ if (inputs.length > 1) {
     !!options.summary,
     onReportOutput,
     sourceRoot,
+    {
+      repo: options.repo,
+      branch: options.branch,
+      commit: options.commit,
+    },
   );
 } else {
   SnykToHtml.run(

@@ -23,6 +23,7 @@ import {
   SnippetProblem,
 } from './codeutil';
 import { isRiftData, processRiftFindings } from './riftutil';
+import { collectScanMeta, ScanMetaOverrides } from './scanmeta';
 import { formatDateTime } from './dateutil';
 import { registerHandlebarsHelpers } from './handlebarsutil';
 
@@ -113,8 +114,15 @@ class SnykToHtml {
     summary: boolean,
     reportCallback: (value: string) => void,
     sourceRoot?: string,
+    scanMeta?: ScanMetaOverrides,
   ): void {
-    SnykToHtml.runCombinedAsync(dataSources, hbsTemplate, summary, sourceRoot)
+    SnykToHtml.runCombinedAsync(
+      dataSources,
+      hbsTemplate,
+      summary,
+      sourceRoot,
+      scanMeta,
+    )
       .then(reportCallback)
       .catch(handleInvalidJson);
   }
@@ -124,6 +132,7 @@ class SnykToHtml {
     template: string,
     summary: boolean,
     sourceRoot?: string,
+    scanMeta?: ScanMetaOverrides,
   ): Promise<string> {
     const parsed = await Promise.all(
       dataSources.map((source) => readFile(source).then(promisedParseJSON)),
@@ -134,7 +143,14 @@ class SnykToHtml {
       ? path.join(__dirname, '../../template/combined/test-report.hbs')
       : template;
 
-    return processCombinedData(inputs, template, summary, sourceRoot);
+    return processCombinedData(
+      inputs,
+      template,
+      summary,
+      sourceRoot,
+      dataSources,
+      scanMeta,
+    );
   }
 
   public static async runAsync(
@@ -787,6 +803,8 @@ async function processCombinedData(
   template: string,
   summary: boolean,
   sourceRoot?: string,
+  inputPaths: string[] = [],
+  scanMetaOverrides?: ScanMetaOverrides,
 ): Promise<string> {
   const code = inputs.code
     ? await buildCodeReportData(inputs.code, summary, sourceRoot)
@@ -801,11 +819,20 @@ async function processCombinedData(
     descriptionParts.push(`${rift.totalIssues} Snyk Rift findings`);
   }
 
+  const scanMeta = await collectScanMeta({
+    sourceRoot: sourceRoot || process.cwd(),
+    inputPaths,
+    codeData: inputs.code,
+    riftData: inputs.rift,
+    overrides: scanMetaOverrides,
+  });
+
   const severityCounts = buildCombinedSeverityCounts(code, rift);
   const processedData = {
     code,
     rift,
     bothProducts: !!code && !!rift,
+    scanMeta,
     severityCounts,
     // Cards the filter can act on. Suppressed Snyk Code issues are rendered too.
     filterableTotal: severityCounts.reduce((sum, s) => sum + s.total, 0),

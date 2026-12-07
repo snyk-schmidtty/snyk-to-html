@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
   <meta http-equiv="Content-type" content="text/html; charset=utf-8">
@@ -13,6 +13,21 @@
     sizes="194x194">
   <link rel="shortcut icon" href="https://res.cloudinary.com/snyk/image/upload/v1468845142/favicon/favicon.ico">
   {{> inline-css }}
+  <script>
+    /* Runs in <head>, before the body paints, so a stored "light"
+       preference never flashes dark first. localStorage throws on some
+       file:// origins, hence the catch. */
+    (function () {
+      try {
+        var stored = window.localStorage.getItem('snyk-report-theme');
+        if (stored === 'light' || stored === 'dark') {
+          document.documentElement.setAttribute('data-theme', stored);
+        }
+      } catch (e) {
+        /* no persistence available; the document default (dark) stands */
+      }
+    })();
+  </script>
   {{> metatable-css }}
 </head>
 
@@ -36,10 +51,24 @@
       </div>
       {{/if}}
 
-      <div class="report-summary">
+      <div class="report-summary report-summary--stacked">
         <div class="header-wrap">
           <h1 class="project__header__title">Snyk Combined Report</h1>
+          <button type="button" class="theme-toggle" id="theme-toggle"
+            aria-label="Switch between dark and light" title="Switch between dark and light">
+            <span class="theme-toggle__dark">Light</span><span class="theme-toggle__light">Dark</span>
+          </button>
         </div>
+        {{#if scanMeta.fields}}
+        <dl class="scanmeta">
+          {{#each scanMeta.fields}}
+            <div class="scanmeta__pair">
+              <dt class="scanmeta__key">{{label}}</dt>
+              <dd class="scanmeta__value{{#if mono}} scanmeta__value--mono{{/if}}">{{value}}</dd>
+            </div>
+          {{/each}}
+        </dl>
+        {{/if}}
       </div>
 
       {{!-- One tally per product. Deliberately not summed: see the caveats section. --}}
@@ -48,10 +77,14 @@
         <a class="product-summary__card" href="#snyk-code">
           <span class="product-summary__label">Snyk Code</span>
           <span class="product-summary__total">{{code.totalIssues}}</span>
+          {{!-- Built from the same tallies as the filter chips. `vulnsummarycounter`
+                carries `counter`, which excludes ignored issues even though they are
+                rendered as cards, so a breakdown taken from it would not add up to
+                the total above. --}}
           <span class="product-summary__breakdown">
-            {{#each code.projects.[0].vulnsummarycounter}}
-              <span class="product-summary__sev"><span class="severity-icon severity-icon--{{severity}}"></span>{{counter}} {{severity}}</span>
-            {{/each}}
+            {{#each severityCounts}}{{#if code}}
+              <span class="product-summary__sev"><span class="severity-icon severity-icon--{{severity}}"></span>{{code}} {{severity}}</span>
+            {{/if}}{{/each}}
           </span>
         </a>
         {{/if}}
@@ -60,9 +93,9 @@
           <span class="product-summary__label">Evo Code <span class="product-summary__tag">experimental</span></span>
           <span class="product-summary__total">{{rift.totalIssues}}</span>
           <span class="product-summary__breakdown">
-            {{#each rift.severityCounts}}
-              <span class="product-summary__sev"><span class="severity-icon severity-icon--{{severity}}"></span>{{findingCount}} {{severity}}</span>
-            {{/each}}
+            {{#each severityCounts}}{{#if rift}}
+              <span class="product-summary__sev"><span class="severity-icon severity-icon--{{severity}}"></span>{{rift}} {{severity}}</span>
+            {{/if}}{{/each}}
           </span>
         </a>
         {{/if}}
@@ -219,7 +252,9 @@
                 wrote them.</li>
             {{/if}}
             <li><strong><code>snyk rift test</code> is an early-access command.</strong> It requires
-              <code>--experimental</code> and its output format may change before general availability.</li>
+              <code>--experimental</code> and its output format may change before general availability. Its
+              JSON carries only a scan id and the findings, with no engine version, so the header above
+              cannot report which Rift build produced this.</li>
           {{/if}}
           {{#unless bothProducts}}
             <li><strong>Only one product is represented here.</strong> This report was generated from a single input,

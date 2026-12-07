@@ -218,4 +218,52 @@ test.describe('Visual Regression Tests (VRTs)', () => {
 
     fs.unlinkSync(tempFilePath);
   });
+
+  // Behavioural, not pixel: the theme switch has to actually repaint the page.
+  test('The combined report ships dark and the toggle flips it', async ({
+    page,
+  }) => {
+    const tempFilePath = path.join(os.tmpdir(), `temp-${Date.now()}.html`);
+    const { stderr } = await exec(
+      `node ${main} -i ./test/fixtures/test-code-altoroj.json ` +
+        `-i ./test/fixtures/rift-test-report.json -o ${tempFilePath}`,
+      { maxBuffer: 1024 * 1024 },
+    );
+    expect(stderr).toBe('');
+    await page.goto(`file://${tempFilePath}`);
+
+    const theme = () => page.locator('html').getAttribute('data-theme');
+    const bodyBackground = () =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    // A Snyk Code card's detail panel, which has its own background and was
+    // the one surface the first pass left light.
+    const sectionBackground = () =>
+      page
+        .locator('.card__section')
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    expect(await theme()).toBe('dark');
+    const darkBody = await bodyBackground();
+    const darkSection = await sectionBackground();
+
+    await page.locator('#theme-toggle').click();
+    expect(await theme()).toBe('light');
+    const lightBody = await bodyBackground();
+    expect(lightBody).not.toBe(darkBody);
+    expect(await sectionBackground()).not.toBe(darkSection);
+
+    // Dark surfaces have to be darker than light ones, not merely different.
+    const luminance = (colour: string) => {
+      const [r, g, b] = colour.match(/\d+/g)!.map(Number);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    expect(luminance(darkBody)).toBeLessThan(luminance(lightBody));
+    expect(luminance(darkSection)).toBeLessThan(128);
+
+    await page.locator('#theme-toggle').click();
+    expect(await theme()).toBe('dark');
+
+    fs.unlinkSync(tempFilePath);
+  });
 });

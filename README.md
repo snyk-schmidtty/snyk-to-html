@@ -33,6 +33,9 @@ node ./dist/index.js
 | `-d`  | `--debug`                  | Runs the CLI in debug mode                                                                                       |
 | `-a`  | `--actionable-remediation` | Display actionable remediation info if available                                                                 |
 |       | `--source-root`            | Directory the scanned paths are relative to, used to read code snippets for Snyk Code reports. Defaults to the current directory |
+|       | `--repo`                   | Repository name for the combined report header. Defaults to the checkout found in the source root |
+|       | `--branch`                 | Branch name for the combined report header. Defaults to the checkout found in the source root |
+|       | `--commit`                 | Commit for the combined report header. Defaults to the checkout found in the source root |
 
 When in doubt, use `snyk-to-html --help` or `snyk-to-html -h`.
 
@@ -206,6 +209,32 @@ A filter bar sits above both sections and narrows them together:
 
 The bar reports how many cards are showing out of the total, and `-s`/`--summary` omits it
 along with the finding detail.
+
+#### Scan header
+
+Under the title the report shows what it can establish about the scan: repository, branch,
+commit, the date it was scanned, the Snyk CLI version and Rift's scan id. Any row it cannot
+establish is left out rather than guessed at.
+
+Neither input carries repository context, so repo, branch and commit are read from git in
+`--source-root`, with `-dirty` appended when that checkout had uncommitted changes. For a run
+with no checkout to read — a CI job working from an archive, say — `--repo`, `--branch` and
+`--commit` supply them instead:
+
+```shell
+snyk-to-html -i code.json -i rift.json -o combined.html \
+  --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
+```
+
+The CLI version comes from the SARIF (`tool.driver.version`) and the scan id from Rift's JSON.
+**There is no engine-version row:** Rift's output carries only a scan id and the findings, so
+the build that produced a Rift report cannot be recovered from it.
+
+#### Dark mode
+
+The combined report opens dark. A toggle beside the title switches to light and the choice is
+remembered per browser, so re-opening a report — or opening the next one — keeps it. Printing
+always uses the light theme.
 
 **The two tallies are deliberately not summed, and severities are not pooled or ranked
 against each other.** The products can report the same weakness, and neither emits an
