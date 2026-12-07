@@ -53,52 +53,164 @@
   }
 </script>
 
-{{!-- Snyk Rift behaviour (severity chips and text filter) --}}
+{{!-- Unified filter: product, severity, text and per-product flags --}}
 <script>
   (function () {
-    var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
-    var cards = Array.prototype.slice.call(document.querySelectorAll('.card--finding'));
-    var search = document.getElementById('rift-filter');
-    var noMatch = document.getElementById('rift-no-match');
-    var severity = 'all';
-
-    if (!chips.length || !cards.length) {
+    var bar = document.getElementById('filterbar');
+    if (!bar) {
       return;
     }
 
+    var cards = Array.prototype.slice.call(
+      document.querySelectorAll('[data-product][data-severity]'),
+    );
+    var sections = Array.prototype.slice.call(
+      document.querySelectorAll('[data-product-section]'),
+    );
+    var severityChips = Array.prototype.slice.call(
+      bar.querySelectorAll('[data-filter]'),
+    );
+    var productChips = Array.prototype.slice.call(
+      bar.querySelectorAll('[data-product-filter]'),
+    );
+    var search = document.getElementById('report-filter');
+    var hideIgnored = document.getElementById('hide-ignored');
+    var countEl = document.getElementById('filter-count');
+    var resetEl = document.getElementById('filter-reset');
+    var noMatch = document.getElementById('report-no-match');
+    var total = countEl ? Number(countEl.getAttribute('data-total')) : cards.length;
+
+    var state = { severity: 'all', product: 'all', term: '' };
+
+    function matches(card) {
+      if (state.product !== 'all' && card.getAttribute('data-product') !== state.product) {
+        return false;
+      }
+      if (state.severity !== 'all' && card.getAttribute('data-severity') !== state.severity) {
+        return false;
+      }
+      if (state.term && (card.getAttribute('data-search') || '').indexOf(state.term) === -1) {
+        return false;
+      }
+      if (hideIgnored && hideIgnored.checked && card.getAttribute('data-suppressed') === 'true') {
+        return false;
+      }
+      return true;
+    }
+
     function apply() {
-      var term = ((search && search.value) || '').trim().toLowerCase();
       var shown = 0;
+      var shownByProduct = { code: 0, rift: 0 };
 
       cards.forEach(function (card) {
-        var matchesSeverity = severity === 'all' || card.getAttribute('data-severity') === severity;
-        var haystack = card.getAttribute('data-search') || '';
-        var matchesTerm = !term || haystack.indexOf(term) !== -1;
-        var show = matchesSeverity && matchesTerm;
-
+        var show = matches(card);
         card.style.display = show ? '' : 'none';
         if (show) {
           shown++;
+          var product = card.getAttribute('data-product');
+          if (product in shownByProduct) {
+            shownByProduct[product]++;
+          }
         }
       });
 
+      // Hide a product's heading, metatable, tiles and tables when nothing of
+      // that product is left, so the reader never sees an empty section.
+      sections.forEach(function (section) {
+        var product = section.getAttribute('data-product-section');
+        var visible = shownByProduct[product] > 0;
+        section.style.display = visible ? '' : 'none';
+      });
+
+      if (countEl) {
+        countEl.textContent = shown + ' of ' + total;
+      }
       if (noMatch) {
         noMatch.style.display = shown ? 'none' : 'block';
       }
+      if (resetEl) {
+        var filtered =
+          state.severity !== 'all' ||
+          state.product !== 'all' ||
+          !!state.term ||
+          (hideIgnored && hideIgnored.checked);
+        resetEl.hidden = !filtered;
+      }
     }
 
-    chips.forEach(function (chip) {
+    function selectChip(group, chosen, key, value) {
+      state[key] = value;
+      group.forEach(function (chip) {
+        chip.setAttribute('aria-pressed', String(chip === chosen));
+      });
+      apply();
+    }
+
+    severityChips.forEach(function (chip) {
       chip.addEventListener('click', function () {
-        severity = chip.getAttribute('data-filter');
-        chips.forEach(function (other) {
-          other.setAttribute('aria-pressed', String(other === chip));
-        });
-        apply();
+        selectChip(severityChips, chip, 'severity', chip.getAttribute('data-filter'));
+      });
+    });
+
+    productChips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        selectChip(productChips, chip, 'product', chip.getAttribute('data-product-filter'));
       });
     });
 
     if (search) {
-      search.addEventListener('input', apply);
+      search.addEventListener('input', function () {
+        state.term = search.value.trim().toLowerCase();
+        apply();
+      });
     }
+    if (hideIgnored) {
+      hideIgnored.addEventListener('change', apply);
+    }
+    if (resetEl) {
+      resetEl.addEventListener('click', function () {
+        state.severity = 'all';
+        state.product = 'all';
+        state.term = '';
+        if (search) {
+          search.value = '';
+        }
+        if (hideIgnored) {
+          hideIgnored.checked = false;
+        }
+        severityChips.forEach(function (chip) {
+          chip.setAttribute('aria-pressed', String(chip.getAttribute('data-filter') === 'all'));
+        });
+        productChips.forEach(function (chip) {
+          chip.setAttribute(
+            'aria-pressed',
+            String(chip.getAttribute('data-product-filter') === 'all'),
+          );
+        });
+        apply();
+      });
+    }
+
+    apply();
+  })();
+
+  /* Theme toggle. The document ships dark on <html>; the <head> script has
+     already swapped in any stored preference, so this only has to flip it. */
+  (function () {
+    var root = document.documentElement;
+    var button = document.getElementById('theme-toggle');
+    if (!button) {
+      return;
+    }
+
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try {
+        window.localStorage.setItem('snyk-report-theme', next);
+      } catch (e) {
+        /* the switch still works for this page view */
+      }
+    });
   })();
 </script>

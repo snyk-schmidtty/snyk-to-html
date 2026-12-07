@@ -168,4 +168,102 @@ test.describe('Visual Regression Tests (VRTs)', () => {
 
     fs.unlinkSync(tempFilePath);
   });
+
+  // Behavioural, not pixel: drive the filter bar and count what stays visible.
+  test('The combined report filter bar narrows by product, severity and text', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1024 });
+
+    const tempFilePath = path.join(os.tmpdir(), `temp-${Date.now()}.html`);
+    const { stderr } = await exec(
+      `node ${main} -i ./test/fixtures/test-code-altoroj.json ` +
+        `-i ./test/fixtures/rift-test-report.json -o ${tempFilePath}`,
+      { maxBuffer: 1024 * 1024 },
+    );
+    expect(stderr).toBe('');
+    await page.goto(`file://${tempFilePath}`);
+
+    const shown = () =>
+      page.locator('[data-product][data-severity]:visible').count();
+    const total = await shown();
+    expect(total).toBeGreaterThan(0);
+    await expect(page.locator('#filter-count')).toHaveText(
+      `${total} of ${total}`,
+    );
+
+    // Product: Evo Code only. The Snyk Code section hides with its cards.
+    await page.locator('[data-product-filter="rift"]').click();
+    const riftOnly = await shown();
+    expect(riftOnly).toBeGreaterThan(0);
+    expect(riftOnly).toBeLessThan(total);
+    expect(await page.locator('[data-product="code"]:visible').count()).toBe(0);
+    await expect(page.locator('#snyk-code')).toBeHidden();
+
+    // Severity narrows further, and never widens the set.
+    await page.locator('[data-filter="high"]').click();
+    const riftHigh = await shown();
+    expect(riftHigh).toBeLessThanOrEqual(riftOnly);
+    expect(await page.locator('[data-severity="low"]:visible').count()).toBe(0);
+
+    // Clearing restores everything and hides itself.
+    await page.locator('#filter-reset').click();
+    expect(await shown()).toBe(total);
+    await expect(page.locator('#filter-reset')).toBeHidden();
+
+    // A term that matches nothing shows the empty state rather than a blank page.
+    await page.locator('#report-filter').fill('zzz-no-such-finding-zzz');
+    expect(await shown()).toBe(0);
+    await expect(page.locator('#report-no-match')).toBeVisible();
+
+    fs.unlinkSync(tempFilePath);
+  });
+
+  // Behavioural, not pixel: the theme switch has to actually repaint the page.
+  test('The combined report ships dark and the toggle flips it', async ({
+    page,
+  }) => {
+    const tempFilePath = path.join(os.tmpdir(), `temp-${Date.now()}.html`);
+    const { stderr } = await exec(
+      `node ${main} -i ./test/fixtures/test-code-altoroj.json ` +
+        `-i ./test/fixtures/rift-test-report.json -o ${tempFilePath}`,
+      { maxBuffer: 1024 * 1024 },
+    );
+    expect(stderr).toBe('');
+    await page.goto(`file://${tempFilePath}`);
+
+    const theme = () => page.locator('html').getAttribute('data-theme');
+    const bodyBackground = () =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    // A Snyk Code card's detail panel, which has its own background and was
+    // the one surface the first pass left light.
+    const sectionBackground = () =>
+      page
+        .locator('.card__section')
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    expect(await theme()).toBe('dark');
+    const darkBody = await bodyBackground();
+    const darkSection = await sectionBackground();
+
+    await page.locator('#theme-toggle').click();
+    expect(await theme()).toBe('light');
+    const lightBody = await bodyBackground();
+    expect(lightBody).not.toBe(darkBody);
+    expect(await sectionBackground()).not.toBe(darkSection);
+
+    // Dark surfaces have to be darker than light ones, not merely different.
+    const luminance = (colour: string) => {
+      const [r, g, b] = colour.match(/\d+/g)!.map(Number);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    expect(luminance(darkBody)).toBeLessThan(luminance(lightBody));
+    expect(luminance(darkSection)).toBeLessThan(128);
+
+    await page.locator('#theme-toggle').click();
+    expect(await theme()).toBe('dark');
+
+    fs.unlinkSync(tempFilePath);
+  });
 });

@@ -200,6 +200,25 @@ export async function processSourceCode(
     //find ruleId -> tool.driver.rules
     test = rulesArray.find((e) => e.id === issue.ruleId);
     issue.ruleiddesc = test;
+
+    // Flattened text and flags the report's filter bar matches against, built
+    // here rather than in the template so the same fields are available to the
+    // standalone and combined reports.
+    issue.isSuppressed = Array.isArray(issue.suppressions)
+      ? issue.suppressions.length > 0
+      : false;
+    issue.searchText = [
+      issue.ruleiddesc?.shortDescription?.text,
+      issue.ruleiddesc?.name,
+      issue.ruleiddesc?.properties?.cwe,
+      issue.message?.text,
+      ...(issue.locations || []).map(
+        (location) => location?.physicalLocation?.artifactLocation?.uri,
+      ),
+    ]
+      .filter((value) => typeof value === 'string' && value.length > 0)
+      .join(' ')
+      .toLowerCase();
   }
   const OrderedIssuesArray = dataArray.map((project) => {
     return {

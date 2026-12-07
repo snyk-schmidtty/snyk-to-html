@@ -916,4 +916,405 @@
     padding-left: 24px;
     padding-right: 24px;
   }
+
+  /* Unified filter bar across both products */
+  .filterbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 8px;
+    padding: 14px 16px;
+    border: 1px solid #DEDEE5;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(3, 3, 40, 0.06);
+  }
+
+  .filterbar__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  .filterbar__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filterbar__legend {
+    margin-right: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b6a85;
+  }
+
+  .filterbar .chip { text-transform: capitalize; }
+
+  .chip__count {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: rgba(3, 3, 40, 0.08);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chip[aria-pressed="true"] .chip__count { background: rgba(255, 255, 255, 0.25); }
+
+  .chip--critical[aria-pressed="true"] { background: #AB1A1A; border-color: #AB1A1A; color: #fff; }
+  .chip--high[aria-pressed="true"]     { background: #CE5019; border-color: #CE5019; color: #fff; }
+  .chip--medium[aria-pressed="true"]   { background: #D68000; border-color: #D68000; color: #fff; }
+  .chip--low[aria-pressed="true"]      { background: #88879E; border-color: #88879E; color: #fff; }
+
+  .filterbar__search {
+    flex: 1 1 260px;
+    min-width: 200px;
+    padding: 7px 10px;
+    border: 1px solid #DEDEE5;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+
+  .filterbar__search:focus {
+    outline: none;
+    border-color: #4B45A1;
+  }
+
+  .filterbar__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #4B4B63;
+    white-space: nowrap;
+  }
+
+  .filterbar__count {
+    margin-left: auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #6b6a85;
+    white-space: nowrap;
+  }
+
+  .filterbar__reset {
+    padding: 5px 10px;
+    border: 1px solid #DEDEE5;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 12px;
+    font-family: inherit;
+    color: #4B4B63;
+    cursor: pointer;
+  }
+
+  .filterbar__reset:hover { border-color: #4B45A1; color: #4B45A1; }
+
+  .section-title__alt {
+    font-weight: 400;
+    color: #6b6a85;
+  }
+
+  @media (max-width: 700px) {
+    .filterbar { position: static; }
+    .filterbar__count { margin-left: 0; }
+  }
+
+  /* ---------------------------------------------------------------
+     Scan metadata strip.
+     --------------------------------------------------------------- */
+
+  /* `.report-summary` is a flex row in the Snyk Code stylesheet, which would
+     push the metadata to the right of the title. The combined report stacks
+     them so the metadata reads as a strip under the heading. */
+  .report-summary.report-summary--stacked {
+    display: block;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #DEDEE5;
+  }
+
+  [data-theme="dark"] .report-summary.report-summary--stacked { border-bottom-color: #3A3A5C; }
+
+  .report-summary--stacked .header-wrap { align-self: auto; }
+
+  .scanmeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 18px;
+    padding: 0;
+    margin: 10px 0 0;
+    font-size: 12px;
+  }
+
+  .scanmeta__pair {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .scanmeta__key {
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 10px;
+    color: #727184;
+    white-space: nowrap;
+  }
+
+  .scanmeta__value {
+    margin: 0;
+    color: #393842;
+    overflow-wrap: anywhere;
+  }
+
+  .scanmeta__value--mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+
+  /* ---------------------------------------------------------------
+     Theme toggle. The button shows the theme it switches TO, so only
+     one of its two labels is ever visible.
+     --------------------------------------------------------------- */
+
+  .theme-toggle {
+    margin-left: 12px;
+    padding: 4px 10px;
+    border: 1px solid #DEDEE5;
+    border-radius: 14px;
+    background: #fff;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #4B4B63;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+
+  .theme-toggle:hover { border-color: #4B45A1; color: #4B45A1; }
+
+  .theme-toggle__dark { display: none; }
+  [data-theme="dark"] .theme-toggle__dark { display: inline; }
+  [data-theme="dark"] .theme-toggle__light { display: none; }
+
+  .header-wrap { display: flex; align-items: center; gap: 4px; }
+
+  @media print {
+    .theme-toggle { display: none; }
+  }
+
+  /* ---------------------------------------------------------------
+     Dark theme. The two merged stylesheets hard-code their colours
+     rather than using custom properties, so rather than rewrite ~1000
+     lines this overrides the surfaces, text and borders that actually
+     appear. Every selector here is prefixed with the attribute, which
+     adds specificity, so the overrides win wherever the light rule
+     is reached by the same path.
+     --------------------------------------------------------------- */
+
+  [data-theme="dark"] {
+    /* Dark scrollbars, checkboxes and other UA chrome. Without this the
+       horizontal scrollbar under every Data Flow line renders as a white bar. */
+    color-scheme: dark;
+    --bg: #14142B;
+    --surface: #1E1E3A;
+    --surface-2: #272749;
+    --border: #3A3A5C;
+    --text: #E7E7F2;
+    --text-dim: #A5A4C0;
+    --link: #A9A4F4;
+  }
+
+  [data-theme="dark"] body {
+    background-color: #14142B;
+    color: #E7E7F2;
+  }
+
+  [data-theme="dark"] a,
+  [data-theme="dark"] a:link,
+  [data-theme="dark"] a:visited,
+  [data-theme="dark"] a code {
+    border-bottom-color: #A9A4F4;
+    color: #A9A4F4;
+  }
+
+  [data-theme="dark"] hr { border-top-color: #3A3A5C; }
+
+  [data-theme="dark"] code {
+    background-color: #272749;
+    color: #E7E7F2;
+  }
+
+  [data-theme="dark"] pre code {
+    background-color: #0E0E1F;
+    color: #E7E7F2;
+  }
+
+  [data-theme="dark"] .project__header__title,
+  [data-theme="dark"] .section-title,
+  [data-theme="dark"] .card__panel__heading { color: #E7E7F2; }
+
+  [data-theme="dark"] .scanmeta__key,
+  [data-theme="dark"] .scanmeta__value,
+  [data-theme="dark"] .source-panel__heading,
+  [data-theme="dark"] .section-title__alt,
+  [data-theme="dark"] .section-title__note,
+  [data-theme="dark"] .filterbar__legend,
+  [data-theme="dark"] .filterbar__count,
+  [data-theme="dark"] .filterbar__toggle,
+  [data-theme="dark"] .card__meta__item,
+  [data-theme="dark"] .card__summary .file-location,
+  [data-theme="dark"] .dataflow__step,
+  [data-theme="dark"] .dataflow__lineno,
+  [data-theme="dark"] .code-lineno,
+  [data-theme="dark"] .heading-char,
+  [data-theme="dark"] .tile__label,
+  [data-theme="dark"] .product-summary__label,
+  [data-theme="dark"] .surface__count,
+  [data-theme="dark"] .locations__lines { color: #A5A4C0; }
+
+  [data-theme="dark"] .scanmeta__value { color: #E7E7F2; }
+
+  /* Panels and cards. The `.card.card--finding` padding rule above is a
+     two-class selector, so the dark card rule names both classes too. */
+  [data-theme="dark"] .card,
+  [data-theme="dark"] .card.card--finding,
+  [data-theme="dark"] .card__summary,
+  [data-theme="dark"] .tile,
+  [data-theme="dark"] .product-summary__card,
+  [data-theme="dark"] .suppression-card,
+  [data-theme="dark"] .dataflow__filename,
+  [data-theme="dark"] .card__actions,
+  [data-theme="dark"] .theme-toggle,
+  [data-theme="dark"] .filterbar__reset,
+  [data-theme="dark"] .filterbar__search,
+  [data-theme="dark"] .no-match,
+  [data-theme="dark"] .product-empty {
+    background-color: #1E1E3A;
+    border-color: #3A3A5C;
+    color: #E7E7F2;
+  }
+
+  [data-theme="dark"] .card__panel__markdown,
+  [data-theme="dark"] .card__panel__markdown table td,
+  [data-theme="dark"] .dataflow__item,
+  [data-theme="dark"] .code-source,
+  [data-theme="dark"] .dataflow__code h1,
+  [data-theme="dark"] .dataflow__code h2,
+  [data-theme="dark"] .dataflow__code h3,
+  [data-theme="dark"] .dataflow__code h4,
+  [data-theme="dark"] .dataflow__code h5,
+  [data-theme="dark"] .dataflow__code h6,
+  [data-theme="dark"] .dataflow__code p,
+  [data-theme="dark"] .dataflow__code strong,
+  [data-theme="dark"] .dataflow__code em,
+  [data-theme="dark"] .dataflow__code b,
+  [data-theme="dark"] .dataflow__code i { color: #E7E7F2; }
+
+  [data-theme="dark"] .card__panel__markdown table,
+  [data-theme="dark"] .card__panel__markdown table td,
+  [data-theme="dark"] .card__panel__markdown table th { border-color: #3A3A5C; }
+
+  [data-theme="dark"] .card__panel__markdown table td,
+  [data-theme="dark"] table.surface td { background-color: #1E1E3A; }
+
+  [data-theme="dark"] .card__section {
+    background-color: #191933;
+    border-top-color: #3A3A5C;
+  }
+
+  [data-theme="dark"] .heading-char {
+    background-color: #272749;
+    border-color: #3A3A5C;
+    color: #A5A4C0;
+  }
+
+  [data-theme="dark"] .card__action:hover { color: #A9A4F4; }
+
+  [data-theme="dark"] .dataflow__item:hover {
+    border-color: #3A3A5C;
+    background-color: #272749;
+  }
+
+  [data-theme="dark"] .dataflow__badge {
+    background-color: #272749;
+    border-color: #3A3A5C;
+    color: #A5A4C0;
+  }
+
+  [data-theme="dark"] .marker { background-color: rgba(169, 164, 244, 0.22); }
+  [data-theme="dark"] .dataflow__item:hover .marker { background-color: #8A7400; }
+
+  [data-theme="dark"] .chip,
+  [data-theme="dark"] #rift-filter {
+    background-color: #272749;
+    border-color: #3A3A5C;
+    color: #E7E7F2;
+  }
+
+  [data-theme="dark"] .chip__count { background: rgba(231, 231, 242, 0.14); }
+
+  [data-theme="dark"] .filterbar {
+    background-color: rgba(20, 20, 43, 0.94);
+    border-color: #3A3A5C;
+  }
+
+  [data-theme="dark"] .snippet-warning {
+    background-color: #33280E;
+    border-color: #6B5410;
+    color: #F2E9D0;
+  }
+
+  [data-theme="dark"] .snippet-warning__root code,
+  [data-theme="dark"] .experimental-note code { background-color: rgba(0, 0, 0, 0.3); }
+
+  [data-theme="dark"] .experimental-note,
+  [data-theme="dark"] .caveats li { color: #A5A4C0; }
+
+  /* Severity hues are lifted for contrast against the dark surface; the
+     filled chips and severity icons keep the brand colours. */
+  [data-theme="dark"] .tile--critical .tile__count { color: #FF8A8A; }
+  [data-theme="dark"] .tile--high .tile__count     { color: #FFA472; }
+  [data-theme="dark"] .tile--medium .tile__count   { color: #FFC24D; }
+  [data-theme="dark"] .tile--low .tile__count      { color: #A5A4C0; }
+
+  [data-theme="dark"] .suppressed { border-left-color: #6B6A85; }
+
+  /* The ignored-finding card is amber by design; keep the hue but lift it
+     off the dark surface. */
+  [data-theme="dark"] .suppression-card {
+    background-color: #2E2416;
+    border-color: #58451A;
+  }
+
+  [data-theme="dark"] .suppression-card__item__key,
+  [data-theme="dark"] .suppression-card__item__value,
+  [data-theme="dark"] .suppression-card strong { color: #F0C070; }
+
+  [data-theme="dark"] .filterbar__search::placeholder { color: #8A89A8; }
+
+  [data-theme="dark"] .filterbar__search:focus,
+  [data-theme="dark"] .theme-toggle:hover,
+  [data-theme="dark"] .filterbar__reset:hover {
+    border-color: #A9A4F4;
+    color: #A9A4F4;
+  }
+
+  @media print {
+    [data-theme="dark"] body { background-color: #fff; color: #393842; }
+  }
 </style>
