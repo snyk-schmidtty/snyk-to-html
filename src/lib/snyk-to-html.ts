@@ -812,7 +812,6 @@ async function processCombinedData(
     hasSuppressedCode: (code?.projects || []).some((project: any) =>
       (project.vulnerabilities || []).some((vuln: any) => vuln.isSuppressed),
     ),
-    riftWithoutFixPlan: rift?.findingsWithoutFixPlanCount || 0,
     showSummaryOnly: summary,
     // The Snyk Code pipeline is the only one that resolves source files, so it
     // is the only one that can report the root it used.

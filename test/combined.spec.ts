@@ -215,7 +215,6 @@ describe('combined report filter bar', () => {
     expect(report).toContain('data-product="code"');
     expect(report).toContain('data-product="rift"');
     expect(report).toContain('data-suppressed=');
-    expect(report).toContain('data-fix-plan=');
     // Search text is lowercased in the data layer so the filter can compare
     // without per-keystroke work in the page.
     expect(report).toMatch(/data-search="[^"]*[a-z][^"]*"/);

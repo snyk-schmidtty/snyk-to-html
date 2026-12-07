@@ -75,7 +75,6 @@
     );
     var search = document.getElementById('report-filter');
     var hideIgnored = document.getElementById('hide-ignored');
-    var onlyNoFix = document.getElementById('only-no-fix');
     var countEl = document.getElementById('filter-count');
     var resetEl = document.getElementById('filter-reset');
     var noMatch = document.getElementById('report-no-match');
@@ -94,11 +93,6 @@
         return false;
       }
       if (hideIgnored && hideIgnored.checked && card.getAttribute('data-suppressed') === 'true') {
-        return false;
-      }
-      // The no-fix-plan toggle is about Evo Code findings, so it hides Snyk
-      // Code cards too rather than silently leaving them in a filtered view.
-      if (onlyNoFix && onlyNoFix.checked && card.getAttribute('data-fix-plan') !== 'false') {
         return false;
       }
       return true;
@@ -139,8 +133,7 @@
           state.severity !== 'all' ||
           state.product !== 'all' ||
           !!state.term ||
-          (hideIgnored && hideIgnored.checked) ||
-          (onlyNoFix && onlyNoFix.checked);
+          (hideIgnored && hideIgnored.checked);
         resetEl.hidden = !filtered;
       }
     }
@@ -174,9 +167,6 @@
     if (hideIgnored) {
       hideIgnored.addEventListener('change', apply);
     }
-    if (onlyNoFix) {
-      onlyNoFix.addEventListener('change', apply);
-    }
     if (resetEl) {
       resetEl.addEventListener('click', function () {
         state.severity = 'all';
@@ -187,9 +177,6 @@
         }
         if (hideIgnored) {
           hideIgnored.checked = false;
-        }
-        if (onlyNoFix) {
-          onlyNoFix.checked = false;
         }
         severityChips.forEach(function (chip) {
           chip.setAttribute('aria-pressed', String(chip.getAttribute('data-filter') === 'all'));

@@ -203,7 +203,6 @@ A filter bar sits above both sections and narrows them together:
   product reported gets no chip.
 * **Text** — matches the title, rule name, CWE, message and every file path on a card.
 * **Hide ignored** — drops suppressed Snyk Code issues. Shown only when some are suppressed.
-* **Evo Code findings with no fix plan** — narrows to findings Rift gave no remediation for.
 
 The bar reports how many cards are showing out of the total, and `-s`/`--summary` omits it
 along with the finding detail.

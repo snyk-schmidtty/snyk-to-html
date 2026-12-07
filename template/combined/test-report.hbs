@@ -100,12 +100,6 @@
             <input type="checkbox" id="hide-ignored"> Hide ignored
           </label>
           {{/if}}
-          {{#if riftWithoutFixPlan}}
-          <label class="filterbar__toggle">
-            <input type="checkbox" id="only-no-fix"> Evo Code findings with no fix plan ({{riftWithoutFixPlan}})
-          </label>
-          {{/if}}
-
           <output class="filterbar__count" id="filter-count"
             data-total="{{filterableTotal}}">{{filterableTotal}} of {{filterableTotal}}</output>
           <button type="button" class="filterbar__reset" id="filter-reset" hidden>Clear filters</button>
