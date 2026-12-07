@@ -711,6 +711,55 @@ export function classifyCombinedInputs(
   return inputs;
 }
 
+const COMBINED_SEVERITIES = ['critical', 'high', 'medium', 'low'] as const;
+
+export interface CombinedSeverityCount {
+  severity: string;
+  total: number;
+  code: number;
+  rift: number;
+}
+
+/**
+ * Per-severity totals across both products, for the combined report's filter
+ * chips. Snyk Code never reports `critical` and Rift reports all four, so a
+ * severity with no cards in either product is dropped rather than shown as a
+ * chip that can only ever match nothing.
+ */
+export function buildCombinedSeverityCounts(
+  code: any,
+  rift: any,
+): CombinedSeverityCount[] {
+  const codeBySeverity = new Map<string, number>();
+  for (const project of code?.projects || []) {
+    for (const tally of project.vulnsummarycounter || []) {
+      // `counter` excludes ignored issues, but both are rendered as cards.
+      codeBySeverity.set(
+        tally.severity,
+        (codeBySeverity.get(tally.severity) || 0) +
+          (tally.counter || 0) +
+          (tally.ignored || 0),
+      );
+    }
+  }
+
+  const riftBySeverity = new Map<string, number>();
+  for (const tally of rift?.severityCounts || []) {
+    riftBySeverity.set(tally.severity, tally.findingCount || 0);
+  }
+
+  return COMBINED_SEVERITIES.map((severity) => {
+    const codeCount = codeBySeverity.get(severity) || 0;
+    const riftCount = riftBySeverity.get(severity) || 0;
+    return {
+      severity,
+      code: codeCount,
+      rift: riftCount,
+      total: codeCount + riftCount,
+    };
+  }).filter((entry) => entry.total > 0);
+}
+
 async function generateCombinedTemplate(
   data: any,
   template: string,
@@ -752,10 +801,18 @@ async function processCombinedData(
     descriptionParts.push(`${rift.totalIssues} Snyk Rift findings`);
   }
 
+  const severityCounts = buildCombinedSeverityCounts(code, rift);
   const processedData = {
     code,
     rift,
     bothProducts: !!code && !!rift,
+    severityCounts,
+    // Cards the filter can act on. Suppressed Snyk Code issues are rendered too.
+    filterableTotal: severityCounts.reduce((sum, s) => sum + s.total, 0),
+    hasSuppressedCode: (code?.projects || []).some((project: any) =>
+      (project.vulnerabilities || []).some((vuln: any) => vuln.isSuppressed),
+    ),
+    riftWithoutFixPlan: rift?.findingsWithoutFixPlanCount || 0,
     showSummaryOnly: summary,
     // The Snyk Code pipeline is the only one that resolves source files, so it
     // is the only one that can report the root it used.

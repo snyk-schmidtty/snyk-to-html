@@ -57,7 +57,7 @@
         {{/if}}
         {{#if rift}}
         <a class="product-summary__card" href="#snyk-rift">
-          <span class="product-summary__label">Snyk Rift <span class="product-summary__tag">experimental</span></span>
+          <span class="product-summary__label">Evo Code <span class="product-summary__tag">experimental</span></span>
           <span class="product-summary__total">{{rift.totalIssues}}</span>
           <span class="product-summary__breakdown">
             {{#each rift.severityCounts}}
@@ -67,22 +67,67 @@
         </a>
         {{/if}}
       </div>
+
+      {{#unless showSummaryOnly}}
+      {{!-- One filter bar for both products. Cards carry data-product,
+            data-severity, data-search and the per-product flags. --}}
+      <div class="filterbar" id="filterbar">
+        <div class="filterbar__row">
+          {{#if bothProducts}}
+          <div class="filterbar__group" role="group" aria-label="Filter by product">
+            <span class="filterbar__legend">Product</span>
+            <button type="button" class="chip" data-product-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-product-filter="code" aria-pressed="false">Snyk Code <span class="chip__count">{{code.totalIssues}}</span></button>
+            <button type="button" class="chip" data-product-filter="rift" aria-pressed="false">Evo Code <span class="chip__count">{{rift.totalIssues}}</span></button>
+          </div>
+          {{/if}}
+
+          <div class="filterbar__group" role="group" aria-label="Filter by severity">
+            <span class="filterbar__legend">Severity</span>
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+            {{#each severityCounts}}
+              <button type="button" class="chip chip--{{severity}}" data-filter="{{severity}}" aria-pressed="false">{{severity}} <span class="chip__count">{{total}}</span></button>
+            {{/each}}
+          </div>
+        </div>
+
+        <div class="filterbar__row">
+          <input type="search" id="report-filter" class="filterbar__search"
+            placeholder="Filter by file, rule, CWE or wording" aria-label="Filter findings by text">
+
+          {{#if hasSuppressedCode}}
+          <label class="filterbar__toggle">
+            <input type="checkbox" id="hide-ignored"> Hide ignored
+          </label>
+          {{/if}}
+          {{#if riftWithoutFixPlan}}
+          <label class="filterbar__toggle">
+            <input type="checkbox" id="only-no-fix"> Evo Code findings with no fix plan ({{riftWithoutFixPlan}})
+          </label>
+          {{/if}}
+
+          <output class="filterbar__count" id="filter-count"
+            data-total="{{filterableTotal}}">{{filterableTotal}} of {{filterableTotal}}</output>
+          <button type="button" class="filterbar__reset" id="filter-reset" hidden>Clear filters</button>
+        </div>
+      </div>
+      {{/unless}}
     </div>
 
     {{!-- ------------------------------ Snyk Code ------------------------------ --}}
     {{#if code}}
-    <div class="layout-container" id="snyk-code">
+    <div class="layout-container product-section" data-product-section="code" id="snyk-code">
       <h2 class="section-title section-title--product">Snyk Code
         <span class="section-title__note">{{code.totalIssues}} issues &middot; static analysis</span>
       </h2>
     </div>
     {{#if code.projects}}
       {{#each code.projects}}
-        <div class="layout-container">
+        <div class="layout-container product-section" data-product-section="code">
           {{> metatable }}
         </div>
         {{#unless ../showSummaryOnly}}
-        <div class="layout-container">
+        <div class="layout-container product-section" data-product-section="code">
           <div class="cards--vuln">
             {{#each vulnerabilities}}
               {{> code-snip }}
@@ -92,21 +137,21 @@
         {{/unless}}
       {{/each}}
     {{else}}
-      <div class="layout-container">
+      <div class="layout-container product-section" data-product-section="code">
         <p class="product-empty">No issues reported by Snyk Code.</p>
       </div>
     {{/if}}
     {{/if}}
 
-    {{!-- ------------------------------ Snyk Rift ------------------------------ --}}
+    {{!-- ------------------------------ Evo Code (Rift) ------------------------------ --}}
     {{#if rift}}
-    <div class="layout-container" id="snyk-rift">
-      <h2 class="section-title section-title--product">Snyk Rift
+    <div class="layout-container product-section" data-product-section="rift" id="snyk-rift">
+      <h2 class="section-title section-title--product">Evo Code <span class="section-title__alt">(Rift)</span>
         <span class="section-title__note">{{rift.totalIssues}} findings &middot; experimental</span>
       </h2>
     </div>
     {{#if rift.hasFindings}}
-      <section class="layout-container" style="padding-top: 0; padding-bottom: 0;">
+      <section class="layout-container product-section" data-product-section="rift" style="padding-top: 0; padding-bottom: 0;">
         <div class="tiles">
           {{#each rift.severityCounts}}
             <div class="tile tile--{{severity}}">
@@ -118,29 +163,17 @@
       </section>
 
       {{#unless showSummaryOnly}}
-        <section class="layout-container" style="padding-top: 0; padding-bottom: 0;">
-          <div class="controls">
-            <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
-            {{#each rift.severityCounts}}
-              <button type="button" class="chip" data-filter="{{severity}}" aria-pressed="false">{{severity}}</button>
-            {{/each}}
-            <input type="search" id="rift-filter" placeholder="Filter Rift findings by file, title or wording"
-              aria-label="Filter Rift findings">
-          </div>
-        </section>
-
-        <div class="layout-container" style="padding-top: 1em;">
+        <div class="layout-container product-section" data-product-section="rift" style="padding-top: 1em;">
           <div class="cards--vuln" id="rift-findings">
             {{#each rift.findings}}
               {{> finding-card }}
             {{/each}}
           </div>
-          <p class="no-match" id="rift-no-match">No finding matches that filter.</p>
         </div>
 
         {{#if rift.attackSurface}}
-          <section class="layout-container" style="padding-top: 0;">
-            <h2 class="section-title">Attack surface <span class="section-title__note">files by Rift finding count</span></h2>
+          <section class="layout-container product-section" data-product-section="rift" style="padding-top: 0;">
+            <h2 class="section-title">Attack surface <span class="section-title__note">files by Evo Code finding count</span></h2>
             <div class="surface-scroller">
               <table class="surface">
                 <tbody>
@@ -158,11 +191,15 @@
         {{/if}}
       {{/unless}}
     {{else}}
-      <div class="layout-container">
-        <p class="product-empty">No findings reported by Rift.</p>
+      <div class="layout-container product-section" data-product-section="rift">
+        <p class="product-empty">No findings reported by Evo Code.</p>
       </div>
     {{/if}}
     {{/if}}
+
+    <div class="layout-container">
+      <p class="no-match" id="report-no-match">No finding matches those filters.</p>
+    </div>
 
     {{!-- ------------------------------ Caveats ------------------------------ --}}
     {{#unless showSummaryOnly}}
@@ -170,21 +207,21 @@
       <h2 class="section-title">Reading this report</h2>
       <div class="card caveats">
         <ul>
-          <li><strong>The two tallies are not added together.</strong> Snyk Code and Rift can report the same
+          <li><strong>The two tallies are not added together.</strong> Snyk Code and Evo Code can report the same
             weakness, and neither emits an identifier the other shares, so there is no way to tell a duplicate from
             two distinct issues. Read each section on its own terms.</li>
           <li><strong>Severities are not comparable across the two products.</strong> Snyk Code severity comes from
-            the rule; Rift severity is relative to its own run. A Rift &ldquo;high&rdquo; and a Snyk Code
+            the rule; Evo Code severity is relative to its own run. An Evo Code &ldquo;high&rdquo; and a Snyk Code
             &ldquo;high&rdquo; do not mean the same thing, so do not rank one section against the other.</li>
           {{#if rift}}
-            <li><strong>Rift findings carry no stable identifiers.</strong> The output has no issue ID or
+            <li><strong>Evo Code findings carry no stable identifiers.</strong> The output has no issue ID or
               fingerprint, so findings cannot be deduped against an issue history or compared run to run. An accepted
               risk reappears as new on the next scan.</li>
-            <li><strong>The Rift scan reflects the working tree, not a commit.</strong> Uncommitted changes are
+            <li><strong>The Evo Code scan reflects the working tree, not a commit.</strong> Uncommitted changes are
               included, so re-running against a clean checkout can give a different set of findings.</li>
             {{#if rift.findingsWithoutFixPlanCount}}
-              <li><strong>{{rift.findingsWithoutFixPlanCount}} of {{rift.totalIssues}} Rift findings carry no fix
-                plan</strong> ({{rift.findingsWithoutFixPlan}}). The remaining plans are reproduced verbatim as Rift
+              <li><strong>{{rift.findingsWithoutFixPlanCount}} of {{rift.totalIssues}} Evo Code findings carry no fix
+                plan</strong> ({{rift.findingsWithoutFixPlan}}). The remaining plans are reproduced verbatim as Evo Code
                 wrote them.</li>
             {{/if}}
             <li><strong><code>snyk rift test</code> is an early-access command.</strong> It requires

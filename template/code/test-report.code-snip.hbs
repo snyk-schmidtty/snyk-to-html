@@ -1,4 +1,6 @@
-<div class="card card--vuln disclosure--not-new severity--{{severitytext}}" {{#if suppression}}suppressed{{/if}} data-snyk-test="{{severitytext}}">
+<div class="card card--vuln disclosure--not-new severity--{{severitytext}}" {{#if suppression}}suppressed{{/if}} data-snyk-test="{{severitytext}}"
+  data-product="code" data-severity="{{severitytext}}" data-search="{{searchText}}"
+  data-suppressed="{{#if suppression}}true{{else}}false{{/if}}">
     <input type="radio" name="tab-view-{{@index}}" id="tab-dataflow-{{@index}}" value="dataflow" class="card__tab__radio" checked>
     <input type="radio" name="tab-view-{{@index}}" id="tab-fix-{{@index}}" value="fix" class="card__tab__radio" >
 

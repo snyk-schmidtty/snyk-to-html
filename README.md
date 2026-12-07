@@ -190,9 +190,23 @@ snyk-to-html -i code.json -i rift.json -o combined.html
 ```
 
 Order does not matter; each input is detected by shape. The report opens with a tally per
-product, linking down to a Snyk Code section and a Snyk Rift section, each rendered with that
-product's own cards. Either input may be given alone, and the report then says that only one
-product is represented rather than showing an empty section that reads as a clean result.
+product, linking down to a Snyk Code section and an Evo Code (Rift) section, each rendered with
+that product's own cards. Either input may be given alone, and the report then says that only
+one product is represented rather than showing an empty section that reads as a clean result.
+
+A filter bar sits above both sections and narrows them together:
+
+* **Product** — all, Snyk Code, or Evo Code. Shown only when both are present. Hiding a product
+  hides its heading, tally and attack-surface table with its cards, so no empty section is left
+  behind.
+* **Severity** — pooled across both products, with a count on each chip. A severity neither
+  product reported gets no chip.
+* **Text** — matches the title, rule name, CWE, message and every file path on a card.
+* **Hide ignored** — drops suppressed Snyk Code issues. Shown only when some are suppressed.
+* **Evo Code findings with no fix plan** — narrows to findings Rift gave no remediation for.
+
+The bar reports how many cards are showing out of the total, and `-s`/`--summary` omits it
+along with the finding detail.
 
 **The two tallies are deliberately not summed, and severities are not pooled or ranked
 against each other.** The products can report the same weakness, and neither emits an

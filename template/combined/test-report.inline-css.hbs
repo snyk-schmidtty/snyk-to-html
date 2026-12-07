@@ -916,4 +916,117 @@
     padding-left: 24px;
     padding-right: 24px;
   }
+
+  /* Unified filter bar across both products */
+  .filterbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 8px;
+    padding: 14px 16px;
+    border: 1px solid #DEDEE5;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(3, 3, 40, 0.06);
+  }
+
+  .filterbar__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  .filterbar__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filterbar__legend {
+    margin-right: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b6a85;
+  }
+
+  .filterbar .chip { text-transform: capitalize; }
+
+  .chip__count {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: rgba(3, 3, 40, 0.08);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chip[aria-pressed="true"] .chip__count { background: rgba(255, 255, 255, 0.25); }
+
+  .chip--critical[aria-pressed="true"] { background: #AB1A1A; border-color: #AB1A1A; color: #fff; }
+  .chip--high[aria-pressed="true"]     { background: #CE5019; border-color: #CE5019; color: #fff; }
+  .chip--medium[aria-pressed="true"]   { background: #D68000; border-color: #D68000; color: #fff; }
+  .chip--low[aria-pressed="true"]      { background: #88879E; border-color: #88879E; color: #fff; }
+
+  .filterbar__search {
+    flex: 1 1 260px;
+    min-width: 200px;
+    padding: 7px 10px;
+    border: 1px solid #DEDEE5;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+
+  .filterbar__search:focus {
+    outline: none;
+    border-color: #4B45A1;
+  }
+
+  .filterbar__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #4B4B63;
+    white-space: nowrap;
+  }
+
+  .filterbar__count {
+    margin-left: auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #6b6a85;
+    white-space: nowrap;
+  }
+
+  .filterbar__reset {
+    padding: 5px 10px;
+    border: 1px solid #DEDEE5;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 12px;
+    font-family: inherit;
+    color: #4B4B63;
+    cursor: pointer;
+  }
+
+  .filterbar__reset:hover { border-color: #4B45A1; color: #4B45A1; }
+
+  .section-title__alt {
+    font-weight: 400;
+    color: #6b6a85;
+  }
+
+  @media (max-width: 700px) {
+    .filterbar { position: static; }
+    .filterbar__count { margin-left: 0; }
+  }
 </style>

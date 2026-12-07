@@ -1,5 +1,6 @@
 <div class="card card--vuln card--finding severity--{{severity}}" data-snyk-test="{{severity}}"
-  data-severity="{{severity}}" data-search="{{searchText}}">
+  data-product="rift" data-severity="{{severity}}" data-search="{{searchText}}"
+  data-fix-plan="{{#if hasFixPlan}}true{{else}}false{{/if}}">
   <div class="label label--{{severity}}">
     <span class="label__text">{{severity}} severity</span>
   </div>

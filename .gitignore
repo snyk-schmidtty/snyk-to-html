@@ -22,3 +22,5 @@ playwright-report/
 test/vrt/**/*.png
 !test/vrt/**/*-linux.png
 .cursor
+# Session-save working state (drafts, private task records)
+.lifeos-state/
