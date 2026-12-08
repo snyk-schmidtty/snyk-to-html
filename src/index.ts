@@ -4,6 +4,7 @@ import { Command } from 'commander';
 import * as debugModule from 'debug';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { isRiftData } from './lib/riftutil';
 import { SnykToHtml } from './lib/snyk-to-html';
 
 const program = new Command();
@@ -107,7 +108,25 @@ if (options.debug) {
   debugModule.enable(nameSpace);
 }
 
-if (inputs.length > 1) {
+// A lone Rift report gets the combined report too, so it has the scan header,
+// filter bar and theme. An explicit -t keeps the standalone Rift template.
+function isSingleRiftInput(): boolean {
+  if (
+    inputs.length !== 1 ||
+    options.template ||
+    options.actionableRemediation
+  ) {
+    return false;
+  }
+  try {
+    return isRiftData(JSON.parse(fs.readFileSync(inputs[0], 'utf8')));
+  } catch {
+    // Unreadable or invalid JSON: let the single-input path report it.
+    return false;
+  }
+}
+
+if (inputs.length > 1 || isSingleRiftInput()) {
   SnykToHtml.runCombined(
     inputs,
     template,

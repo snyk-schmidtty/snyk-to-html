@@ -195,4 +195,31 @@ describe('test calling snyk-to-html from command line', () => {
       '<h3 class="card__section__title">Detailed paths</h3>',
     );
   });
+
+  it('renders a lone rift input as the combined report', async () => {
+    const { stdout, stderr } = await exec(
+      `node ${main} -i ./test/fixtures/rift-test-report.json --repo owner/altoro`,
+      { maxBuffer: 1024 * 1024 },
+    );
+    expect(stderr).toEqual('');
+
+    // Rendered elements only: the inline script repeats these names.
+    expect(stdout).toContain('<html lang="en" data-theme="dark">');
+    expect(stdout).toMatch(
+      /<button type="button" class="theme-toggle" id="theme-toggle"/,
+    );
+    expect(stdout).toMatch(
+      /<dd class="scanmeta__value scanmeta__value--mono">owner\/altoro<\/dd>/,
+    );
+  });
+
+  it('keeps the standalone rift template when -t is given', async () => {
+    const { stdout, stderr } = await exec(
+      `node ${main} -i ./test/fixtures/rift-test-report.json -t ./template/rift/test-report.hbs`,
+      { maxBuffer: 1024 * 1024 },
+    );
+    expect(stderr).toEqual('');
+    expect(stdout).toContain('<html lang="en">');
+    expect(stdout).not.toContain('data-theme="dark"');
+  });
 });
