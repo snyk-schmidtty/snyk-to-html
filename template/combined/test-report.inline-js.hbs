@@ -53,7 +53,7 @@
   }
 </script>
 
-{{!-- Unified filter: product, severity, text and per-product flags --}}
+{{!-- Unified filter: product, severity, triage state and free text --}}
 <script>
   (function () {
     var bar = document.getElementById('filterbar');
@@ -67,20 +67,26 @@
     var sections = Array.prototype.slice.call(
       document.querySelectorAll('[data-product-section]'),
     );
-    var severityChips = Array.prototype.slice.call(
-      bar.querySelectorAll('[data-filter]'),
-    );
-    var productChips = Array.prototype.slice.call(
-      bar.querySelectorAll('[data-product-filter]'),
-    );
     var search = document.getElementById('report-filter');
-    var hideIgnored = document.getElementById('hide-ignored');
     var countEl = document.getElementById('filter-count');
     var resetEl = document.getElementById('filter-reset');
     var noMatch = document.getElementById('report-no-match');
     var total = countEl ? Number(countEl.getAttribute('data-total')) : cards.length;
 
-    var state = { severity: 'all', product: 'all', term: '' };
+    var state = { severity: 'all', product: 'all', triage: 'all', term: '' };
+
+    // Each chip group sets one key of the state, and every group has an "all"
+    // chip, so selection, reset and the "is anything filtered" test are shared.
+    var groups = [
+      { key: 'severity', attribute: 'data-filter' },
+      { key: 'product', attribute: 'data-product-filter' },
+      { key: 'triage', attribute: 'data-triage-filter' },
+    ].map(function (group) {
+      group.chips = Array.prototype.slice.call(
+        bar.querySelectorAll('[' + group.attribute + ']'),
+      );
+      return group;
+    });
 
     function matches(card) {
       if (state.product !== 'all' && card.getAttribute('data-product') !== state.product) {
@@ -92,8 +98,12 @@
       if (state.term && (card.getAttribute('data-search') || '').indexOf(state.term) === -1) {
         return false;
       }
-      if (hideIgnored && hideIgnored.checked && card.getAttribute('data-suppressed') === 'true') {
-        return false;
+      if (state.triage !== 'all') {
+        // Only Snyk Code cards carry triage state; a Rift card reads as open.
+        var ignored = card.getAttribute('data-suppressed') === 'true';
+        if (state.triage === 'ignored' ? !ignored : ignored) {
+          return false;
+        }
       }
       return true;
     }
@@ -130,31 +140,30 @@
       }
       if (resetEl) {
         var filtered =
-          state.severity !== 'all' ||
-          state.product !== 'all' ||
           !!state.term ||
-          (hideIgnored && hideIgnored.checked);
+          groups.some(function (group) {
+            return state[group.key] !== 'all';
+          });
         resetEl.hidden = !filtered;
       }
     }
 
-    function selectChip(group, chosen, key, value) {
-      state[key] = value;
-      group.forEach(function (chip) {
-        chip.setAttribute('aria-pressed', String(chip === chosen));
+    function press(group, value) {
+      state[group.key] = value;
+      group.chips.forEach(function (chip) {
+        chip.setAttribute(
+          'aria-pressed',
+          String(chip.getAttribute(group.attribute) === value),
+        );
       });
-      apply();
     }
 
-    severityChips.forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        selectChip(severityChips, chip, 'severity', chip.getAttribute('data-filter'));
-      });
-    });
-
-    productChips.forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        selectChip(productChips, chip, 'product', chip.getAttribute('data-product-filter'));
+    groups.forEach(function (group) {
+      group.chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          press(group, chip.getAttribute(group.attribute));
+          apply();
+        });
       });
     });
 
@@ -164,28 +173,14 @@
         apply();
       });
     }
-    if (hideIgnored) {
-      hideIgnored.addEventListener('change', apply);
-    }
     if (resetEl) {
       resetEl.addEventListener('click', function () {
-        state.severity = 'all';
-        state.product = 'all';
         state.term = '';
         if (search) {
           search.value = '';
         }
-        if (hideIgnored) {
-          hideIgnored.checked = false;
-        }
-        severityChips.forEach(function (chip) {
-          chip.setAttribute('aria-pressed', String(chip.getAttribute('data-filter') === 'all'));
-        });
-        productChips.forEach(function (chip) {
-          chip.setAttribute(
-            'aria-pressed',
-            String(chip.getAttribute('data-product-filter') === 'all'),
-          );
+        groups.forEach(function (group) {
+          press(group, 'all');
         });
         apply();
       });
