@@ -25,6 +25,11 @@ const COMBINED_TEMPLATE = path.join(
 );
 const REPO_ROOT = path.join(__dirname, '..');
 
+/** Rift cards carry no triage state, so they are open by definition. */
+function riftCardCount(report: string): number {
+  return (report.match(/data-product="rift"/g) || []).length;
+}
+
 describe('classifyCombinedInputs', () => {
   it('sorts a Snyk Code and a Rift report into their products', () => {
     const code = { runs: [{ tool: { driver: { name: 'SnykCode' } } }] };
@@ -246,6 +251,48 @@ describe('combined report filter bar', () => {
     // The severity chips and search box stay, so a single-product report is
     // still filterable.
     expect(riftOnly).toContain('id="report-filter"');
+  });
+
+  it('offers triage chips, counted from the cards, when issues are ignored', async () => {
+    const report = await SnykToHtml.runCombinedAsync(
+      [IGNORES_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+    );
+
+    // Counted from the rendered cards rather than restated, so the chips are
+    // checked against what the filter will actually match on.
+    const ignored = (report.match(/data-suppressed="true"/g) || []).length;
+    const open = (report.match(/data-suppressed="false"/g) || []).length;
+    expect(ignored).toBeGreaterThan(0);
+
+    const chip = (value: string): number => {
+      const markup = report
+        .split(`data-triage-filter="${value}"`)[1]
+        .split('</button>')[0];
+      return Number(
+        (markup.match(/class="chip__count">(\d+)</) as RegExpMatchArray)[1],
+      );
+    };
+
+    expect(chip('ignored')).toBe(ignored);
+    // Every Rift card is open, so the open chip counts both products.
+    expect(chip('open')).toBe(open + riftCardCount(report));
+  });
+
+  it('leaves the triage chips out when nothing is ignored', async () => {
+    const report = await SnykToHtml.runCombinedAsync(
+      [CODE_FIXTURE, RIFT_FIXTURE],
+      COMBINED_TEMPLATE,
+      false,
+      REPO_ROOT,
+    );
+
+    expect(report).toContain('data-suppressed="false"');
+    expect(report).not.toContain('data-suppressed="true"');
+    expect(report).not.toContain('data-triage-filter="ignored"');
+    expect(report).not.toContain('data-triage-filter="open"');
   });
 
   it('leaves the filter bar out of a summary-only report', async () => {

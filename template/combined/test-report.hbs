@@ -122,17 +122,24 @@
               <button type="button" class="chip chip--{{severity}}" data-filter="{{severity}}" aria-pressed="false">{{severity}} <span class="chip__count">{{total}}</span></button>
             {{/each}}
           </div>
+
+          {{#if ignoredCount}}
+          {{!-- Snyk Code is the only product that carries triage state, so this
+                group appears only when the report holds ignored issues. "Ignored
+                only" is what shows where triage has already been applied. --}}
+          <div class="filterbar__group" role="group" aria-label="Filter by triage state">
+            <span class="filterbar__legend">Triage</span>
+            <button type="button" class="chip" data-triage-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-triage-filter="open" aria-pressed="false">Open only <span class="chip__count">{{openCount}}</span></button>
+            <button type="button" class="chip" data-triage-filter="ignored" aria-pressed="false">Ignored only <span class="chip__count">{{ignoredCount}}</span></button>
+          </div>
+          {{/if}}
         </div>
 
         <div class="filterbar__row">
           <input type="search" id="report-filter" class="filterbar__search"
             placeholder="Filter by file, rule, CWE or wording" aria-label="Filter findings by text">
 
-          {{#if hasSuppressedCode}}
-          <label class="filterbar__toggle">
-            <input type="checkbox" id="hide-ignored"> Hide ignored
-          </label>
-          {{/if}}
           <output class="filterbar__count" id="filter-count"
             data-total="{{filterableTotal}}">{{filterableTotal}} of {{filterableTotal}}</output>
           <button type="button" class="filterbar__reset" id="filter-reset" hidden>Clear filters</button>

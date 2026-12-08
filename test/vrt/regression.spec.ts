@@ -219,6 +219,66 @@ test.describe('Visual Regression Tests (VRTs)', () => {
     fs.unlinkSync(tempFilePath);
   });
 
+  // Behavioural, not pixel: "Ignored only" is what shows where triage landed,
+  // so what stays on screen has to be exactly the suppressed cards.
+  test('The combined report can show only the ignored issues', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1024 });
+
+    const tempFilePath = path.join(os.tmpdir(), `temp-${Date.now()}.html`);
+    // This fixture carries an ignored Snyk Code issue; test-code-altoroj.json
+    // has none, so the triage chips would not render at all.
+    const { stderr } = await exec(
+      `node ${main} -i ./test/fixtures/test-code-consistent-ignores.json ` +
+        `-i ./test/fixtures/rift-test-report.json -o ${tempFilePath}`,
+      { maxBuffer: 1024 * 1024 },
+    );
+    expect(stderr).toBe('');
+    await page.goto(`file://${tempFilePath}`);
+
+    const shown = () =>
+      page.locator('[data-product][data-severity]:visible').count();
+    const total = await shown();
+    const ignoredCount = await page.locator('[data-suppressed="true"]').count();
+    expect(ignoredCount).toBeGreaterThan(0);
+    expect(ignoredCount).toBeLessThan(total);
+
+    await page.locator('[data-triage-filter="ignored"]').click();
+    expect(await shown()).toBe(ignoredCount);
+    // Nothing untriaged survives the filter, Evo Code findings included.
+    expect(
+      await page.locator('[data-suppressed="false"]:visible').count(),
+    ).toBe(0);
+    expect(await page.locator('[data-product="rift"]:visible').count()).toBe(0);
+    await expect(page.locator('#filter-count')).toHaveText(
+      `${ignoredCount} of ${total}`,
+    );
+
+    // A chip that does nothing visible is a filter the reader cannot read back.
+    // The dark `.chip` rule matches the pressed rule's specificity and comes
+    // later, so this is the assertion that keeps the override in the sheet.
+    const chipBackground = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await chipBackground('[data-triage-filter="ignored"]')).not.toBe(
+      await chipBackground('[data-triage-filter="all"]'),
+    );
+
+    // The inverse chip is the complement, so the two partition the report.
+    await page.locator('[data-triage-filter="open"]').click();
+    expect(await shown()).toBe(total - ignoredCount);
+    expect(await page.locator('[data-suppressed="true"]:visible').count()).toBe(
+      0,
+    );
+
+    await page.locator('#filter-reset').click();
+    expect(await shown()).toBe(total);
+
+    fs.unlinkSync(tempFilePath);
+  });
+
   // Behavioural, not pixel: the theme switch has to actually repaint the page.
   test('The combined report ships dark and the toggle flips it', async ({
     page,

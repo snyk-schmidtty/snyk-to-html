@@ -990,15 +990,6 @@
     border-color: #4B45A1;
   }
 
-  .filterbar__toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: #4B4B63;
-    white-space: nowrap;
-  }
-
   .filterbar__count {
     margin-left: auto;
     font-size: 12px;
@@ -1175,7 +1166,6 @@
   [data-theme="dark"] .section-title__note,
   [data-theme="dark"] .filterbar__legend,
   [data-theme="dark"] .filterbar__count,
-  [data-theme="dark"] .filterbar__toggle,
   [data-theme="dark"] .card__meta__item,
   [data-theme="dark"] .card__summary .file-location,
   [data-theme="dark"] .dataflow__step,
@@ -1267,6 +1257,24 @@
   }
 
   [data-theme="dark"] .chip__count { background: rgba(231, 231, 242, 0.14); }
+
+  /* `[data-theme="dark"] .chip` matches the base pressed rule's specificity and
+     comes later in the sheet, so without these nothing in the filter bar reads
+     as selected: every chip keeps the resting panel colour. */
+  [data-theme="dark"] .chip[aria-pressed="true"] {
+    background-color: #A9A4F4;
+    border-color: #A9A4F4;
+    color: #14142B;
+  }
+
+  [data-theme="dark"] .chip[aria-pressed="true"] .chip__count { background: rgba(3, 3, 40, 0.18); }
+
+  /* The light severity hues are too dark to read against here, so the pressed
+     chip takes the lifted hue used for severity text in dark mode. */
+  [data-theme="dark"] .chip--critical[aria-pressed="true"] { background-color: #FF8A8A; border-color: #FF8A8A; color: #14142B; }
+  [data-theme="dark"] .chip--high[aria-pressed="true"]     { background-color: #FFA472; border-color: #FFA472; color: #14142B; }
+  [data-theme="dark"] .chip--medium[aria-pressed="true"]   { background-color: #FFC24D; border-color: #FFC24D; color: #14142B; }
+  [data-theme="dark"] .chip--low[aria-pressed="true"]      { background-color: #A5A4C0; border-color: #A5A4C0; color: #14142B; }
 
   [data-theme="dark"] .filterbar {
     background-color: rgba(20, 20, 43, 0.94);

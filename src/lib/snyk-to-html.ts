@@ -828,17 +828,27 @@ async function processCombinedData(
   });
 
   const severityCounts = buildCombinedSeverityCounts(code, rift);
+  // Cards the filter can act on. Suppressed Snyk Code issues are rendered too,
+  // so they count towards the total and are split out for the triage filter.
+  const filterableTotal = severityCounts.reduce((sum, s) => sum + s.total, 0);
+  const ignoredCount = (code?.projects || []).reduce(
+    (sum: number, project: any) =>
+      sum +
+      (project.vulnerabilities || []).filter((vuln: any) => vuln.isSuppressed)
+        .length,
+    0,
+  );
   const processedData = {
     code,
     rift,
     bothProducts: !!code && !!rift,
     scanMeta,
     severityCounts,
-    // Cards the filter can act on. Suppressed Snyk Code issues are rendered too.
-    filterableTotal: severityCounts.reduce((sum, s) => sum + s.total, 0),
-    hasSuppressedCode: (code?.projects || []).some((project: any) =>
-      (project.vulnerabilities || []).some((vuln: any) => vuln.isSuppressed),
-    ),
+    filterableTotal,
+    // Snyk Code is the only product that carries triage state, so the triage
+    // filter renders only when this report holds ignored issues.
+    ignoredCount,
+    openCount: filterableTotal - ignoredCount,
     showSummaryOnly: summary,
     // The Snyk Code pipeline is the only one that resolves source files, so it
     // is the only one that can report the root it used.

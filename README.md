@@ -204,8 +204,11 @@ A filter bar sits above both sections and narrows them together:
   behind.
 * **Severity** — pooled across both products, with a count on each chip. A severity neither
   product reported gets no chip.
+* **Triage** — all, open only, or **ignored only**, with a count on each chip. "Ignored only" is
+  the view of where triage has already been applied: it leaves exactly the suppressed Snyk Code
+  issues on screen and hides the Evo Code section, which carries no triage state. Shown only
+  when the report holds ignored issues.
 * **Text** — matches the title, rule name, CWE, message and every file path on a card.
-* **Hide ignored** — drops suppressed Snyk Code issues. Shown only when some are suppressed.
 
 The bar reports how many cards are showing out of the total, and `-s`/`--summary` omits it
 along with the finding detail.
